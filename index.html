@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b91c1c">
+<meta name="description" content="CardioRisk: evaluación y prevención cardiovascular basada en guías científicas. SCORE2, ASCVD, Framingham y OMS 2019.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CardioRisk — Riesgo cardiovascular basado en evidencia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23b91c1c'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E">
+<style>
+:root {
+  --red: #b91c1c; --red-dark: #7f1d1d; --red-light: #fef2f2;
+  --amber: #b45309; --amber-light: #fffbeb;
+  --green: #15803d; --green-light: #f0fdf4;
+  --blue: #1d4ed8; --blue-light: #eff6ff;
+  --ink: #1f2937; --ink-soft: #4b5563; --muted: #6b7280;
+  --line: #e5e7eb; --bg: #f8fafc; --card: #ffffff;
+  --radius: 14px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg); color: var(--ink); line-height: 1.55; min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+/* ---------- Login ---------- */
+#login-screen {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(160deg, #7f1d1d 0%, #b91c1c 55%, #dc2626 100%);
+  padding: 1.25rem;
+}
+.login-card {
+  background: var(--card); border-radius: 20px; padding: 2.25rem 2rem;
+  width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+.login-card .heart { font-size: 2.6rem; text-align: center; }
+.login-card h1 { font-size: 1.65rem; text-align: center; color: var(--red-dark); letter-spacing: -.02em; }
+.login-card .tag { text-align: center; color: var(--muted); font-size: .85rem; margin-bottom: 1.4rem; }
+.field { margin-bottom: .95rem; }
+.field label { display: block; font-size: .82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: .3rem; }
+input[type=text], input[type=password], input[type=number], input[type=date], select {
+  width: 100%; padding: .6rem .7rem; border: 1.5px solid var(--line); border-radius: 10px;
+  font-size: 1rem; background: #fff; color: var(--ink); font-family: inherit;
+}
+input:focus, select:focus { outline: 2px solid var(--red); outline-offset: 0; border-color: var(--red); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  border: none; border-radius: 10px; padding: .68rem 1.15rem; font-size: .98rem; font-weight: 600;
+  cursor: pointer; font-family: inherit; transition: filter .15s, transform .05s;
+}
+.btn:active { transform: scale(.985); }
+.btn-primary { background: var(--red); color: #fff; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-ghost { background: transparent; color: var(--red-dark); border: 1.5px solid var(--line); }
+.btn-ghost:hover { background: var(--red-light); }
+.btn-block { width: 100%; }
+.btn-sm { padding: .42rem .8rem; font-size: .85rem; border-radius: 8px; }
+.btn-danger { background: #fff; color: var(--red-dark); border: 1.5px solid #fecaca; }
+.btn-danger:hover { background: var(--red-light); }
+.login-switch { text-align: center; margin-top: 1rem; font-size: .9rem; color: var(--muted); }
+.linklike { background: none; border: none; color: var(--red); font-weight: 600; cursor: pointer; font-size: .9rem; font-family: inherit; }
+.form-msg { padding: .6rem .8rem; border-radius: 8px; font-size: .87rem; margin-bottom: .8rem; display: none; }
+.form-msg.err { display: block; background: var(--red-light); color: var(--red-dark); border: 1px solid #fecaca; }
+.form-msg.ok { display: block; background: var(--green-light); color: var(--green); border: 1px solid #bbf7d0; }
+.login-note { margin-top: 1.1rem; font-size: .74rem; color: var(--muted); text-align: center; line-height: 1.45; }
+
+/* ---------- Shell ---------- */
+#app { display: none; flex-direction: column; min-height: 100vh; }
+header.topbar {
+  background: linear-gradient(135deg, #7f1d1d, #b91c1c); color: #fff;
+  padding: .65rem clamp(.8rem, 3vw, 1.5rem); position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: .7rem; box-shadow: 0 2px 12px rgba(0,0,0,.18);
+}
+header.topbar .brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.12rem; letter-spacing: -.01em; }
+header.topbar .brand .mini { font-size: 1.3rem; }
+header.topbar .spacer { flex: 1; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--red-dark);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .95rem; cursor: pointer;
+  border: 2px solid rgba(255,255,255,.85); user-select: none;
+}
+main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 1.2rem clamp(.7rem, 3vw, 1.6rem) 5.5rem; }
+nav.bottombar {
+  position: fixed; bottom: 0; left: 0; right: 0; background: #fff; z-index: 40;
+  display: flex; border-top: 1px solid var(--line); box-shadow: 0 -2px 14px rgba(0,0,0,.07);
+}
+nav.bottombar button {
+  flex: 1; background: none; border: none; padding: .5rem .2rem .55rem; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: .12rem;
+  font-size: .64rem; font-weight: 600; color: var(--muted); font-family: inherit;
+}
+nav.bottombar button .ico { font-size: 1.28rem; line-height: 1; }
+nav.bottombar button.active { color: var(--red); }
+nav.bottombar button.active .ico { transform: scale(1.08); }
+
+.view { display: none; }
+.view.active { display: block; animation: fadeIn .25s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+h2.page-title { font-size: 1.35rem; color: var(--ink); letter-spacing: -.02em; margin-bottom: .25rem; }
+p.page-sub { color: var(--muted); font-size: .9rem; margin-bottom: 1.15rem; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1.15rem 1.2rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.card h3 { font-size: 1.02rem; margin-bottom: .55rem; color: var(--ink); display: flex; align-items: center; gap: .45rem; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .9rem; }
+.hint { font-size: .78rem; color: var(--muted); margin-top: .25rem; }
+
+/* ---------- Home / dashboard ---------- */
+.welcome { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.1rem; flex-wrap: wrap; }
+.welcome .hi { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.welcome .sub { color: var(--muted); font-size: .9rem; }
+.risk-hero {
+  border-radius: var(--radius); padding: 1.3rem 1.4rem; color: #fff; margin-bottom: 1rem;
+  background: linear-gradient(135deg, #166534, #15803d); position: relative; overflow: hidden;
+}
+.risk-hero .pct { font-size: clamp(2.6rem, 8vw, 3.6rem); font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+.risk-hero .lbl { font-size: .85rem; opacity: .92; }
+.risk-hero .cat-badge {
+  position: absolute; top: 1.05rem; right: 1.15rem; background: rgba(255,255,255,.18);
+  padding: .3rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 700; backdrop-filter: blur(4px);
+}
+.risk-hero.mod { background: linear-gradient(135deg, #92400e, #b45309); }
+.risk-hero.high { background: linear-gradient(135deg, #9a3412, #c2410c); }
+.risk-hero.vhigh { background: linear-gradient(135deg, #7f1d1d, #dc2626); }
+.risk-hero .foot { font-size: .78rem; opacity: .88; margin-top: .5rem; }
+.stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.stat {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .85rem .95rem;
+}
+.stat .k { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.stat .v { font-size: 1.5rem; font-weight: 800; margin-top: .15rem; }
+.stat .d { font-size: .72rem; color: var(--muted); }
+.stat.ok .v { color: var(--green); } .stat.warn .v { color: var(--amber); }
+.stat.bad .v { color: var(--red); } .stat.info .v { color: var(--blue); }
+.stat .trend { font-size: .72rem; font-weight: 700; }
+.stat .trend.up { color: var(--green); } .stat .trend.down { color: var(--red); }
+.alerts-strip { display: grid; gap: .6rem; }
+.alert {
+  display: flex; gap: .6rem; align-items: flex-start; padding: .7rem .85rem; border-radius: 10px;
+  font-size: .87rem; border: 1px solid transparent; line-height: 1.45;
+}
+.alert .a-ico { font-size: 1.05rem; line-height: 1.3; }
+.alert.info { background: var(--blue-light); color: #1e3a8a; border-color: #bfdbfe; }
+.alert.warn { background: var(--amber-light); color: #78350f; border-color: #fde68a; }
+.alert.danger { background: var(--red-light); color: #7f1d1d; border-color: #fecaca; }
+.alert b { font-weight: 700; }
+.alert .src { display: block; font-size: .7rem; opacity: .75; margin-top: .15rem; }
+</style>
+<style>
+/* ---------- Calculadora ---------- */
+.calc-tabs { display: flex; gap: .45rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.calc-tab {
+  border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: .45rem .95rem;
+  font-size: .85rem; font-weight: 600; color: var(--ink-soft); cursor: pointer; font-family: inherit;
+}
+.calc-tab.active { background: var(--red); border-color: var(--red); color: #fff; }
+.calc-model-note { font-size: .8rem; color: var(--muted); background: var(--blue-light); border: 1px solid #bfdbfe; border-radius: 8px; padding: .55rem .75rem; margin-bottom: .95rem; line-height: 1.45; }
+.frm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .85rem .95rem; }
+.chk-row { display: flex; align-items: center; gap: .55rem; padding: .55rem .75rem; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font-size: .92rem; }
+.chk-row input { width: 18px; height: 18px; accent-color: var(--red); cursor: pointer; }
+.unit-toggle { display: inline-flex; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; }
+.unit-toggle button { border: none; background: #fff; padding: .32rem .8rem; font-size: .8rem; cursor: pointer; font-weight: 600; color: var(--muted); font-family: inherit; }
+.unit-toggle button.active { background: var(--red); color: #fff; }
+.calc-actions { display: flex; gap: .7rem; margin-top: 1.05rem; flex-wrap: wrap; }
+.result-box { margin-top: 1.15rem; }
+.risk-ring { position: relative; width: 168px; height: 168px; margin: .4rem auto .8rem; }
+.risk-ring svg { transform: rotate(-90deg); }
+.risk-ring .track { stroke: var(--line); }
+.risk-ring .bar { stroke: var(--red); transition: stroke-dashoffset .8s ease, stroke .3s; stroke-linecap: round; }
+.risk-ring .val { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.risk-ring .val .n { font-size: 2rem; font-weight: 800; color: var(--ink); line-height: 1; }
+.risk-ring .val .u { font-size: .78rem; color: var(--muted); }
+.cat-pill { display: inline-block; padding: .3rem .85rem; border-radius: 999px; font-weight: 700; font-size: .88rem; margin: 0 auto; }
+.cat-pill.lm, .cat-pill.low { background: var(--green-light); color: var(--green); }
+.cat-pill.borderline, .cat-pill.moderate { background: var(--amber-light); color: var(--amber); }
+.cat-pill.high { background: #ffedd5; color: #c2410c; }
+.cat-pill.vhigh { background: var(--red-light); color: var(--red); }
+.res-center { text-align: center; }
+.res-center .model-name { font-size: .82rem; color: var(--muted); margin-bottom: .3rem; }
+.factors-list { margin-top: 1rem; }
+.factors-list h4 { font-size: .9rem; margin-bottom: .45rem; color: var(--ink-soft); }
+.factors-list ul { list-style: none; }
+.factors-list li { padding: .42rem .1rem; border-bottom: 1px dashed var(--line); font-size: .88rem; display: flex; gap: .5rem; align-items: baseline; }
+.factors-list li:last-child { border-bottom: none; }
+.factors-list .f-name { flex: 1; }
+.factors-list .f-val { font-weight: 700; }
+.factors-list .f-status { font-size: .72rem; font-weight: 700; padding: .1rem .5rem; border-radius: 999px; white-space: nowrap; }
+.f-status.ok { background: var(--green-light); color: var(--green); }
+.f-status.warn { background: var(--amber-light); color: var(--amber); }
+.f-status.bad { background: var(--red-light); color: var(--red); }
+.compare-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.compare-table th, .compare-table td { padding: .5rem .6rem; text-align: left; border-bottom: 1px solid var(--line); }
+.compare-table th { font-size: .74rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+.compare-table td.cat { font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+
+/* ---------- Bitacora ---------- */
+.log-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .85rem; }
+.trend-chart { width: 100%; height: 220px; position: relative; }
+.trend-chart svg { width: 100%; height: 100%; overflow: visible; }
+.log-item { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .65rem .2rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.log-item:last-child { border-bottom: none; }
+.log-item .date { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.log-item .vals { font-size: .85rem; }
+.log-item .vals b { color: var(--ink); }
+.log-item .del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: .95rem; padding: .15rem .3rem; }
+.log-item .del:hover { color: var(--red); }
+.empty { text-align: center; color: var(--muted); padding: 1.6rem .5rem; font-size: .9rem; }
+.empty .big { font-size: 2rem; margin-bottom: .4rem; }
+
+/* ---------- Educacion ---------- */
+.edu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .95rem; }
+.edu-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.05rem;
+  cursor: pointer; transition: border-color .15s, box-shadow .15s; display: flex; flex-direction: column; gap: .35rem;
+}
+.edu-card:hover { border-color: var(--red); box-shadow: 0 4px 14px rgba(185,28,28,.1); }
+.edu-card .e-ico { font-size: 1.7rem; }
+.edu-card .e-title { font-weight: 700; font-size: .98rem; }
+.edu-card .e-desc { font-size: .8rem; color: var(--muted); line-height: 1.45; }
+.edu-card .e-meta { font-size: .7rem; color: var(--red); font-weight: 700; margin-top: .25rem; }
+.edu-reader { display: none; }
+.edu-reader.active { display: block; }
+.edu-reader .back { margin-bottom: .8rem; }
+.edu-article { line-height: 1.7; font-size: .95rem; }
+.edu-article h3 { font-size: 1.15rem; margin: 1.15rem 0 .5rem; color: var(--red-dark); }
+.edu-article h4 { font-size: 1rem; margin: .9rem 0 .35rem; color: var(--ink); }
+.edu-article p { margin-bottom: .7rem; color: var(--ink-soft); }
+.edu-article ul, .edu-article ol { margin: .4rem 0 .8rem 1.3rem; color: var(--ink-soft); }
+.edu-article li { margin-bottom: .3rem; }
+.edu-article .keybox {
+  background: var(--red-light); border-left: 4px solid var(--red); padding: .7rem .9rem;
+  border-radius: 0 8px 8px 0; margin: .8rem 0; font-size: .88rem; color: #7f1d1d;
+}
+.edu-article .num { background: var(--blue-light); border-left: 4px solid var(--blue); padding: .7rem .9rem; border-radius: 0 8px 8px 0; margin: .8rem 0; font-size: .88rem; color: #1e3a8a; }
+.edu-article .warnbox {
+  background: var(--amber-light); border-left: 4px solid var(--amber); padding: .7rem .9rem;
+  border-radius: 0 8px 8px 0; margin: .8rem 0; font-size: .88rem; color: #78350f;
+}
+.src-list { font-size: .74rem; color: var(--muted); line-height: 1.5; margin-top: 1rem; word-break: break-all; }
+
+/* ---------- Perfil ---------- */
+.profile-rows { display: grid; gap: .8rem; }
+.role-chips { display: flex; gap: .5rem; flex-wrap: wrap; }
+.role-chip {
+  border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: .4rem .9rem;
+  font-size: .83rem; font-weight: 600; color: var(--ink-soft); cursor: pointer; font-family: inherit;
+}
+.role-chip.on { background: var(--red); color: #fff; border-color: var(--red); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.switch-row:last-child { border-bottom: none; }
+.switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch .sl { position: absolute; inset: 0; background: #d1d5db; border-radius: 999px; cursor: pointer; transition: .2s; }
+.switch .sl::before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+.switch input:checked + .sl { background: var(--green); }
+.switch input:checked + .sl::before { transform: translateX(20px); }
+.data-actions { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: .6rem; }
+
+/* ---------- Modal / confirm ---------- */
+.modal-bg { position: fixed; inset: 0; background: rgba(17,24,39,.55); z-index: 90; display: none; align-items: center; justify-content: center; padding: 1rem; }
+.modal-bg.open { display: flex; }
+.modal { background: #fff; border-radius: 16px; padding: 1.4rem 1.5rem; max-width: 430px; width: 100%; animation: fadeIn .2s; }
+.modal h3 { margin-bottom: .55rem; }
+.modal p { font-size: .92rem; color: var(--ink-soft); margin-bottom: 1rem; }
+.modal .m-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+
+/* ---------- Toast ---------- */
+#toast {
+  position: fixed; bottom: 5.4rem; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--ink); color: #fff; padding: .6rem 1.1rem; border-radius: 999px; font-size: .87rem;
+  opacity: 0; pointer-events: none; transition: all .25s; z-index: 95; max-width: 90vw; text-align: center;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---------- Responsive ---------- */
+@media (min-width: 820px) {
+  nav.bottombar {
+    top: 62px; bottom: auto; border-top: none; border-bottom: 1px solid var(--line);
+    box-shadow: 0 2px 10px rgba(0,0,0,.05); justify-content: center; gap: .4rem;
+  }
+  nav.bottombar button { flex: 0 0 auto; padding: .55rem 1.15rem; font-size: .82rem; flex-direction: row; gap: .45rem; border-radius: 999px; margin: .3rem 0; }
+  nav.bottombar button.active { background: var(--red-light); }
+  main { padding-bottom: 2.5rem; }
+}
+@media (max-width: 420px) {
+  .risk-ring { width: 148px; height: 148px; }
+  .login-card { padding: 1.7rem 1.3rem; }
+  h2.page-title { font-size: 1.22rem; }
+}
+@media print {
+  nav.bottombar, header.topbar, .btn, .calc-actions { display: none !important; }
+}
+</style>
+<script>
+// PWA: registro de Service Worker solo si la pagina se sirve por https/localhost
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", () => {
+    // SW inline via Blob (la app es un unico archivo autocontenido)
+    const sw = `self.addEventListener("fetch",()=>{});self.addEventListener("install",e=>self.skipWaiting());`;
+    try {
+      const url = URL.createObjectURL(new Blob([sw], { type: "text/javascript" }));
+      navigator.serviceWorker.register(url, { scope: "./" }).catch(() => {});
+    } catch (e) { /* archivo local file://: sin SW */ }
+  });
+}
+</script>
+</head>
+<body>
+<!-- ==================== PANTALLA DE LOGIN ==================== -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="heart">❤️</div>
+    <h1>CardioRisk</h1>
+    <div class="tag">Prevención cardiovascular basada en guías científicas</div>
+    <div id="auth-msg" class="form-msg"></div>
+    <form id="login-form" autocomplete="off">
+      <div class="field">
+        <label for="li-user">Nombre de usuario</label>
+        <input type="text" id="li-user" required maxlength="30" placeholder="p. ej. carmen2012">
+      </div>
+      <div class="field">
+        <label for="li-pass">Contraseña</label>
+        <input type="password" id="li-pass" required minlength="6" maxlength="72" placeholder="Mínimo 6 caracteres">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="li-btn">Entrar</button>
+      <div class="login-switch">
+        ¿Primera vez? <button type="button" class="linklike" id="to-register">Crear cuenta</button>
+      </div>
+    </form>
+    <form id="register-form" style="display:none" autocomplete="off">
+      <div class="field">
+        <label for="rg-name">Nombre para mostrar</label>
+        <input type="text" id="rg-name" required maxlength="40" placeholder="¿Cómo quieres que te llamemos?">
+      </div>
+      <div class="field">
+        <label for="rg-user">Nombre de usuario</label>
+        <input type="text" id="rg-user" required maxlength="30" pattern="[A-Za-z0-9_.-]+" title="Solo letras, números, punto, guion y guion bajo">
+      </div>
+      <div class="field">
+        <label for="rg-pass">Contraseña (mín. 6)</label>
+        <input type="password" id="rg-pass" required minlength="6" maxlength="72">
+      </div>
+      <div class="field">
+        <label for="rg-pass2">Repite la contraseña</label>
+        <input type="password" id="rg-pass2" required minlength="6" maxlength="72">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="rg-btn">Crear mi cuenta</button>
+      <div class="login-switch">
+        ¿Ya tienes cuenta? <button type="button" class="linklike" id="to-login">Iniciar sesión</button>
+      </div>
+    </form>
+    <div class="login-note">
+      Demo local: tus datos se guardan cifrados solo en este navegador.<br>
+      Herramienta educativa de prevención — no sustituye la consulta médica ni prescribe tratamientos.
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="mini">❤️</span> CardioRisk</div>
+    <div class="spacer"></div>
+    <div class="avatar" id="avatar" title="Perfil">?</div>
+  </header>
+
+  <main>
+    <!-- ============ VISTA: INICIO ============ -->
+    <section class="view" id="view-home">
+      <div class="welcome">
+        <div>
+          <div class="hi" id="hi-name">Hola</div>
+          <div class="sub" id="hi-date"></div>
+        </div>
+      </div>
+
+      <div class="risk-hero" id="risk-hero">
+        <div class="cat-badge" id="hero-badge">Sin datos</div>
+        <div class="lbl">Tu riesgo cardiovascular estimado a 10 años</div>
+        <div class="pct" id="hero-pct">—</div>
+        <div class="foot" id="hero-foot">Registra tus datos en la Calculadora para ver tu riesgo según SCORE2 / OMS.</div>
+      </div>
+
+      <div class="stat-cards" id="stat-cards">
+        <div class="stat" id="stat-pa"><div class="k">Presión arterial</div><div class="v">—</div><div class="d">mmHg · última</div></div>
+        <div class="stat" id="stat-peso"><div class="k">Peso / IMC</div><div class="v">—</div><div class="d">kg · última</div></div>
+        <div class="stat" id="stat-ldl"><div class="k">Colesterol LDL</div><div class="v">—</div><div class="d">mg/dL · última</div></div>
+        <div class="stat" id="stat-hba1c"><div class="k">HbA1c</div><div class="v">—</div><div class="d">% · última</div></div>
+      </div>
+
+      <div class="card">
+        <h3>🔔 Alertas y recordatorios de tu perfil</h3>
+        <div class="alerts-strip" id="home-alerts"></div>
+      </div>
+
+      <div class="card">
+        <h3>📈 Tendencia reciente</h3>
+        <div class="trend-chart" id="home-trend"><div class="empty"><div class="big">📉</div>Aún no hay mediciones suficientes.<br>Registra al menos 2 en la Bitácora.</div></div>
+      </div>
+    </section>
+
+    <!-- ============ VISTA: CALCULADORA ============ -->
+    <section class="view" id="view-calc">
+      <h2 class="page-title">Calculadora de riesgo</h2>
+      <p class="page-sub">Estimación a 10 años según modelos internacionales validados. Selecciona el modelo según tus datos y región.</p>
+
+      <div class="calc-tabs" id="calc-tabs">
+        <button class="calc-tab active" data-model="score2">SCORE2 / SCORE2-OP <span class="hint">(ESC Europa)</span></button>
+        <button class="calc-tab" data-model="who">OMS 2019 <span class="hint">(América Latina)</span></button>
+        <button class="calc-tab" data-model="ascvd">ASCVD <span class="hint">(ACC/AHA EE.UU.)</span></button>
+        <button class="calc-tab" data-model="frs">Framingham 2008 <span class="hint">(general CVD)</span></button>
+      </div>
+
+      <div class="card">
+        <div class="calc-model-note" id="calc-note"></div>
+        <div class="frm-grid">
+          <div class="field"><label>Edad (años)</label><input type="number" id="c-age" min="18" max="99" required></div>
+          <div class="field"><label>Sexo</label>
+            <select id="c-sex"><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+          <div class="field"><label>PAS (mmHg)</label><input type="number" id="c-sbp" min="70" max="260" required placeholder="120"></div>
+          <div class="field" id="f-tc"><label id="c-chol-label">Colesterol total</label>
+            <div style="display:flex;gap:.5rem;align-items:center;">
+              <input type="number" id="c-tc" step="0.1" min="2" max="15" placeholder="5.2" required>
+              <div class="unit-toggle" id="chol-units">
+                <button type="button" class="active" data-u="mmol">mmol/L</button>
+                <button type="button" data-u="mgdl">mg/dL</button>
+              </div>
+            </div>
+            <div class="hint" id="c-tc-hint">Valor de tu último perfil lipídico.</div>
+          </div>
+          <div class="field" id="f-hdl"><label id="c-hdl-label">Colesterol HDL</label>
+            <div style="display:flex;gap:.5rem;align-items:center;">
+              <input type="number" id="c-hdl" step="0.1" min="0.4" max="5" placeholder="1.3" required>
+              <div class="unit-toggle" id="hdl-units">
+                <button type="button" class="active" data-u="mmol">mmol/L</button>
+                <button type="button" data-u="mgdl">mg/dL</button>
+              </div>
+            </div>
+          </div>
+          <div class="field" id="f-ldl"><label>Colesterol LDL <span class="hint">(opcional)</span></label>
+            <input type="number" id="c-ldl" step="0.1" min="0.5" max="10" placeholder="3.0"></div>
+          <div class="field" id="f-bmi"><label>IMC (kg/m²)</label><input type="number" id="c-bmi" step="0.1" min="12" max="60" placeholder="25.0"></div>
+          <div class="field" id="f-country"><label>País de residencia</label>
+            <select id="c-country"></select>
+            <div class="hint" id="c-country-hint"></div></div>
+          <div class="field" id="f-region-esc"><label>Región ESC</label>
+            <select id="c-region-esc">
+              <option value="low">Bajo riesgo (España, Francia, Italia...)</option>
+              <option value="moderate" selected>Moderado (Alemania, Reino Unido...)</option>
+              <option value="high">Alto (Europa del Este, Turquía...)</option>
+              <option value="very_high">Muy alto (Ucrania, Rusia...)</option>
+            </select></div>
+          <div class="field" id="f-race"><label>Raza / origen (PCE)</label>
+            <select id="c-race">
+              <option value="white">Blanco / otro</option>
+              <option value="aa">Afrodescendiente</option>
+            </select>
+            <div class="hint">Las PCE solo distinguen blanco/otro y afrodescendiente.</div></div>
+          <div class="field" id="f-date"><label>Fecha de medición</label><input type="date" id="c-date"></div>
+        </div>
+        <div class="frm-grid" style="margin-top:.85rem;">
+          <label class="chk-row"><input type="checkbox" id="c-smoker"> Fumador/a actual</label>
+          <label class="chk-row"><input type="checkbox" id="c-diabetes"> Diabetes diagnosticada</label>
+          <label class="chk-row" id="f-bptrt"><input type="checkbox" id="c-bptrt"> Tratamiento antihipertensivo actual</label>
+          <label class="chk-row" id="f-whoversion" style="display:none"><input type="checkbox" id="who-nonlab"> OMS sin laboratorio (usa IMC en vez de colesterol)</label>
+        </div>
+        <div class="calc-actions">
+          <button class="btn btn-primary" id="btn-calc">Calcular riesgo</button>
+          <button class="btn btn-ghost" id="btn-calc-save">Calcular y guardar en bitácora</button>
+        </div>
+        <div class="form-msg err" id="calc-err"></div>
+      </div>
+
+      <div class="card result-box" id="calc-result" style="display:none">
+        <div class="res-center">
+          <div class="model-name" id="res-model"></div>
+          <div class="risk-ring">
+            <svg width="168" height="168" viewBox="0 0 168 168">
+              <circle class="track" cx="84" cy="84" r="72" fill="none" stroke-width="13"></circle>
+              <circle class="bar" id="ring-bar" cx="84" cy="84" r="72" fill="none" stroke-width="13"
+                stroke-dasharray="452.4" stroke-dashoffset="452.4"></circle>
+            </svg>
+            <div class="val"><span class="n" id="res-pct">—</span><span class="u">% a 10 años</span></div>
+          </div>
+          <div><span class="cat-pill" id="res-cat">—</span></div>
+          <p class="hint" id="res-note" style="margin-top:.7rem; max-width:560px; margin-left:auto; margin-right:auto;"></p>
+        </div>
+        <div class="factors-list" id="res-factors"></div>
+        <div id="res-compare-wrap" style="margin-top:1rem;">
+          <h4 style="font-size:.9rem;margin-bottom:.45rem;color:var(--ink-soft);">Comparativa con otros modelos (si aplican a tu perfil)</h4>
+          <div class="table-wrap"><table class="compare-table" id="res-compare"></table></div>
+        </div>
+        <p class="src-list" id="res-src"></p>
+      </div>
+    </section>
+
+    <!-- ============ VISTA: BITACORA ============ -->
+    <section class="view" id="view-log">
+      <h2 class="page-title">Bitácora de mediciones</h2>
+      <p class="page-sub">Registra tus controles para ver tendencias. Los valores alimentan la calculadora y las alertas.</p>
+
+      <div class="card">
+        <h3>➕ Nueva medición</h3>
+        <div class="log-form-grid">
+          <div class="field"><label>Fecha</label><input type="date" id="l-date" required></div>
+          <div class="field"><label>PAS (mmHg)</label><input type="number" id="l-sbp" min="70" max="260" placeholder="120"></div>
+          <div class="field"><label>PAD (mmHg)</label><input type="number" id="l-dbp" min="40" max="160" placeholder="80"></div>
+          <div class="field"><label>Peso (kg)</label><input type="number" id="l-weight" step="0.1" min="25" max="300" placeholder="72.5"></div>
+          <div class="field"><label>LDL (mg/dL)</label><input type="number" id="l-ldl" min="20" max="400" placeholder="110"></div>
+          <div class="field"><label>HbA1c (%)</label><input type="number" id="l-hba1c" step="0.1" min="3" max="20" placeholder="5.6"></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn btn-primary" id="btn-log-add">Guardar medición</button>
+        </div>
+        <div class="form-msg err" id="log-err"></div>
+      </div>
+
+      <div class="card">
+        <h3>📈 Tendencias</h3>
+        <div class="trend-chart" id="log-trend"><div class="empty"><div class="big">📉</div>Sin datos todavía.</div></div>
+        <p class="hint" id="log-trend-hint"></p>
+      </div>
+
+      <div class="card">
+        <h3>🗂️ Historial</h3>
+        <div id="log-list"></div>
+      </div>
+    </section>
+
+    <!-- ============ VISTA: EDUCACION ============ -->
+    <section class="view" id="view-edu">
+      <h2 class="page-title">Centro educativo</h2>
+      <p class="page-sub">Contenido clínico basado en guías internacionales: entiende tu riesgo y qué hacer al respecto.</p>
+      <div class="edu-grid" id="edu-grid"></div>
+    </section>
+
+    <!-- ============ VISTA: PERFIL ============ -->
+    <section class="view" id="view-profile">
+      <h2 class="page-title">Mi perfil</h2>
+      <p class="page-sub">Personaliza la app a tu situación: prevención primaria o secundaria, condiciones y preferencias.</p>
+
+      <div class="card">
+        <h3>👤 Datos personales</h3>
+        <div class="frm-grid">
+          <div class="field"><label>Nombre para mostrar</label><input type="text" id="p-name" maxlength="40"></div>
+          <div class="field"><label>Fecha de nacimiento</label><input type="date" id="p-birth"></div>
+          <div class="field"><label>Sexo</label>
+            <select id="p-sex"><option value="">Sin especificar</option><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+          <div class="field"><label>Altura (cm)</label><input type="number" id="p-height" min="100" max="230" placeholder="170"></div>
+          <div class="field"><label>País de residencia</label><select id="p-country"></select></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🩺 Tu situación cardiovascular</h3>
+        <div class="field"><label>Tipo de prevención</label>
+          <div class="role-chips" id="p-prev">
+            <button type="button" class="role-chip" data-v="primary">Primaria (sin enfermedad previa)</button>
+            <button type="button" class="role-chip" data-v="secondary">Secundaria (ya tuve un evento)</button>
+          </div>
+          <div class="hint">Prevención primaria: prevenir el primer evento. Secundaria: prevenir uno nuevo tras infarto, ACV u otra ECV.</div>
+        </div>
+        <div class="field" style="margin-top:.9rem;"><label>Condiciones diagnosticadas <span class="hint">(marca las que aplican)</span></label>
+          <div class="role-chips" id="p-conds">
+            <button type="button" class="role-chip" data-v="htn">Hipertensión</button>
+            <button type="button" class="role-chip" data-v="dm2">Diabetes tipo 2</button>
+            <button type="button" class="role-chip" data-v="dlp">Dislipidemia</button>
+            <button type="button" class="role-chip" data-v="ckd">Enfermedad renal crónica</button>
+            <button type="button" class="role-chip" data-v="famhx">Familiar con ECV prematura</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top:.9rem;"><label>Tratamientos actuales <span class="hint">(solo informativo; la app no prescribe ni cambia dosis)</span></label>
+          <div class="role-chips" id="p-meds">
+            <button type="button" class="role-chip" data-v="bp">Antihipertensivo</button>
+            <button type="button" class="role-chip" data-v="statin">Estatina</button>
+            <button type="button" class="role-chip" data-v="aspirin">Aspirina</button>
+            <button type="button" class="role-chip" data-v="insulin">Insulina</button>
+            <button type="button" class="role-chip" data-v="oa">Antidiabético oral</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔔 Recordatorios y alertas</h3>
+        <div class="switch-row">
+          <div><b>Recordatorio de presión arterial</b><div class="hint">Frecuencia sugerida según tus condiciones.</div></div>
+          <label class="switch"><input type="checkbox" id="al-bp" checked><span class="sl"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><b>Recordatorio de perfil lipídico</b><div class="hint">Cada 6-12 meses si tienes factores de riesgo.</div></div>
+          <label class="switch"><input type="checkbox" id="al-lip" checked><span class="sl"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><b>Recordatorio de HbA1c</b><div class="hint">Cada 3-6 meses si tienes diabetes (ADA).</div></div>
+          <label class="switch"><input type="checkbox" id="al-a1c"><span class="sl"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><b>Recordatorio de peso</b><div class="hint">Semanal ayuda a detectar tendencias.</div></div>
+          <label class="switch"><input type="checkbox" id="al-w" checked><span class="sl"></span></label>
+        </div>
+        <div class="calc-actions">
+          <button class="btn btn-primary" id="btn-profile-save">Guardar perfil</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📦 Mis datos</h3>
+        <p class="hint" style="margin-bottom:.6rem;">Tus datos viven solo en este navegador. Exporta un respaldo en JSON o bórralos todo.</p>
+        <div class="data-actions">
+          <button class="btn btn-ghost btn-sm" id="btn-export">⬇️ Exportar mis datos (JSON)</button>
+          <button class="btn btn-danger btn-sm" id="btn-wipe">🗑️ Borrar todos mis datos</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottombar">
+    <button class="active" data-view="home"><span class="ico">🏠</span>Inicio</button>
+    <button data-view="calc"><span class="ico">🧮</span>Calculadora</button>
+    <button data-view="log"><span class="ico">📋</span>Bitácora</button>
+    <button data-view="edu"><span class="ico">📚</span>Aprender</button>
+    <button data-view="profile"><span class="ico">👤</span>Perfil</button>
+  </nav>
+</div>
+
+<!-- Modal de confirmación -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="modal-title">Confirmar</h3>
+    <p id="modal-text"></p>
+    <div class="m-actions">
+      <button class="btn btn-ghost btn-sm" id="modal-no">Cancelar</button>
+      <button class="btn btn-primary btn-sm" id="modal-yes">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+// Datos WHO 2019 generados desde PyCVDRisk 2.0.0 (recalibration.csv, ano 2017).
+// Fuente: WHO CVD Risk Chart Working Group, Lancet Glob Health 2019;7:e1332-45.
+// Cada region: {male:[...], female:[...]} con [chdCons, chdSlope, strCons, strSlope] x (lab, nonlab).
+// globalThis: visible tanto en navegador como en Node (tests).
+globalThis.WHO_CAL_2017 = {"andean_latin_america":{"female":[-0.9562279582023621,0.6688321828842163,-1.578369379043579,0.5184817314147949,-0.9288045167922974,0.709391713142395,-1.5059468746185303,0.5321717262268066],"male":[-0.704150915145874,0.9161930084228516,-1.3820796012878418,0.5832818746566772,-0.6871128082275391,1.0041251182556152,-1.4203977584838867,0.5710201263427734]},"australasia":{"female":[-0.10973141342401505,0.8227413296699524,-0.5727042555809021,0.8305563926696777,-0.08183547854423523,0.8563109636306763,-0.4861302971839905,0.8438000679016113],"male":[-0.26623356342315674,0.7619747519493103,-0.7335903644561768,0.798136830329895,-0.237306147813797,0.8362648487091064,-0.7617009878158569,0.7949929237365723]},"caribbean":{"female":[-0.486179918050766,0.6993194222450256,-1.1154004335403442,0.5847657918930054,-0.4623216390609741,0.7361413240432739,-1.0390350818634033,0.5940650701522827],"male":[-0.32342252135276794,0.9557041525840759,-0.9241270422935486,0.6628972887992859,-0.29452627897262573,1.0532524585723877,-0.9890763163566589,0.6359172463417053]},"central_asia":{"female":[1.7321361303329468,1.188940405845642,-0.4772970676422119,0.6681673526763916,1.6957732439041138,1.2337768077850342,-0.39410272240638733,0.676784098148346],"male":[1.7448455095291138,1.4712733030319214,-0.5391876697540283,0.6757436394691467,1.7145614624023438,1.624384880065918,-0.6204949021339417,0.647013783454895]},"central_europe":{"female":[1.0266520977020264,1.0893337726593018,0.18655945360660553,0.8835104703903198,1.0388315916061401,1.1367247104644775,0.28551194071769714,0.9006260633468628],"male":[0.36182740330696106,1.0813952684402466,-0.09300287812948227,0.7983956336975098,0.37426522374153137,1.1990914344787598,-0.1409192681312561,0.7898472547531128]},"central_latin_america":{"female":[-0.6143736839294434,0.7070328593254089,-1.4604898691177368,0.5465750098228455,-0.5699640512466431,0.7490835189819336,-1.3827694654464722,0.5585421323776245],"male":[-0.4405706822872162,0.9474172592163086,-1.2990561723709106,0.6198263168334961,-0.40154463052749634,1.051661729812622,-1.3438212871551514,0.6043047308921814]},"central_subsaharan_africa":{"female":[-0.11024364084005356,0.7510982751846313,-0.7740739583969116,0.650372326374054,-0.0817468911409378,0.791992723941803,-0.6691533923149109,0.6709102392196655],"male":[-0.37594202160835266,0.899162232875824,-0.7938624620437622,0.6866166591644287,-0.4056428074836731,0.9538947343826294,-0.8497239947319031,0.6610875725746155]},"east_asia":{"female":[-0.4210042953491211,0.7736376523971558,-0.2597666382789612,0.5967655777931213,-0.39343759417533875,0.8069099187850952,-0.174400195479393,0.6109179258346558],"male":[-0.3625042140483856,1.0812404155731201,0.13889865577220917,0.7126161456108093,-0.3592473566532135,1.1810823678970337,0.08922047168016434,0.6950517892837524]},"eastern_europe":{"female":[0.7723155617713928,0.8868409395217896,-0.19574469327926636,0.6906939148902893,0.7715169787406921,0.9205936789512634,-0.1174505427479744,0.7048865556716919],"male":[0.03810513764619827,0.7904425859451294,-0.400796115398407,0.6618659496307373,0.04721435159444809,0.8693904280662537,-0.4423261284828186,0.6513184309005737]},"eastern_subsaharan_africa":{"female":[-0.9107519388198853,0.6157939434051514,-0.9603624939918518,0.6337167024612427,-0.8841384053230286,0.6560962796211243,-0.8456433415412903,0.6618489027023315],"male":[-0.4575234353542328,0.8786932826042175,-0.7918819189071655,0.6931944489479065,-0.5011819005012512,0.934285044670105,-0.8466029763221741,0.6702874898910522]},"high_income_asia_pacific":{"female":[-0.2009478062391281,0.8622723817825317,-1.1027718782424927,0.5866758823394775,-0.20382744073867798,0.8643676042556763,-1.0212860107421875,0.5964863300323486],"male":[-0.6450270414352417,0.8345659375190735,-1.2455849647521973,0.493417352437973,-0.6419884562492371,0.8723856210708618,-1.2555662393569946,0.4861694276332855]},"high_income_north_america":{"female":[-0.1581554114818573,0.7089238166809082,-0.5808271169662476,0.7219095230102539,-0.13769254088401794,0.7352108955383301,-0.5048315525054932,0.7346306443214417],"male":[-0.2252417504787445,0.7534559965133667,-0.7089585065841675,0.6994480490684509,-0.20810766518115997,0.8121291995048523,-0.7235850095748901,0.6988816857337952]},"north_africa_middle_east":{"female":[-0.14507868885993958,0.5792591571807861,-0.5591117739677429,0.5836478471755981,-0.11677289754152298,0.599382758140564,-0.49590355157852173,0.5810301899909973],"male":[0.2415885478258133,0.8756304383277893,-0.3300977051258087,0.7052914500236511,0.2788589298725128,0.953991711139679,-0.4061658978462219,0.6707606911659241]},"oceania":{"female":[-0.7813078761100769,0.6752256751060486,-0.7242885828018188,0.5693098306655884,-0.7596365213394165,0.690197765827179,-0.6724368333816528,0.5552752614021301],"male":[-0.799092173576355,0.8081128001213074,-0.585490882396698,0.6235207915306091,-0.7287032008171082,0.8940086960792542,-0.6700907349586487,0.5804224610328674]},"south_asia":{"female":[-0.45234414935112,0.6749840378761292,-1.1537458896636963,0.5670055747032166,-0.4299526512622833,0.6976673603057861,-1.056442379951477,0.5795308947563171],"male":[-0.1830931156873703,0.9375616312026978,-1.3096259832382202,0.556471049785614,-0.20811593532562256,0.9884583950042725,-1.3655134439468384,0.5289114713668823]},"southeast_asia":{"female":[-0.4449160099029541,0.7844971418380737,-0.8022507429122925,0.5955005288124084,-0.4058023989200592,0.8146789073944092,-0.714890718460083,0.6094348430633545],"male":[-0.16431674361228943,1.0927622318267822,-0.614514946937561,0.6656575798988342,-0.15273956954479218,1.1616342067718506,-0.651292622089386,0.6442348957061768]},"southern_latin_america":{"female":[0.01781981810927391,0.9111283421516418,-0.9808573722839355,0.6816636323928833,0.042077235877513885,0.9534010291099548,-0.8985329270362854,0.6920236945152283],"male":[-0.2872235178947449,0.8339170813560486,-1.013867974281311,0.6555721163749695,-0.2602369785308838,0.9201200008392334,-1.0585994720458984,0.6421895027160645]},"southern_subsaharan_africa":{"female":[-0.7333788871765137,0.6311130523681641,-0.8609694838523865,0.6301741600036621,-0.7112987637519836,0.6770460605621338,-0.7663718461990356,0.6502562165260315],"male":[-0.3792881369590759,0.9287628531455994,-0.9209964871406555,0.6785050630569458,-0.3994590938091278,0.9994328618049622,-0.985820472240448,0.6512437462806702]},"tropical_latin_america":{"female":[-1.1042664051055908,0.6739416122436523,-1.4410560131072998,0.5095553994178772,-1.0668799877166748,0.712387204170227,-1.365731954574585,0.524005651473999],"male":[-0.8861995935440063,0.8525794744491577,-1.0206325054168701,0.606601893901825,-0.8524379730224609,0.9414605498313904,-1.054226040840149,0.5955473184585571]},"western_europe":{"female":[0.4882650077342987,0.9794520735740662,-0.5739247798919678,0.8091779351234436,0.49181538820266724,0.9991239905357361,-0.4965807795524597,0.8212867379188538],"male":[0.053720880299806595,0.9452772736549377,-0.7421365976333618,0.7413156032562256,0.0740746557712555,1.011329174041748,-0.7532855272293091,0.7430903315544128]},"western_subsaharan_africa":{"female":[-0.5290281772613525,0.7057502269744873,-0.8381919264793396,0.6357288360595703,-0.50197434425354,0.7591237425804138,-0.7182005047798157,0.663612961769104],"male":[-0.3095740079879761,0.9497053623199463,-0.8973300457000732,0.6761412024497986,-0.36387184262275696,1.0364793539047241,-0.9692327976226807,0.6512733697891235]}};
+
+globalThis.WHO_REGION_ES = {"andean_latin_america":"América Latina Andina (Bolivia, Ecuador, Perú)","australasia":"Australasia (Australia, Nueva Zelanda)","caribbean":"Caribe (Cuba, Rep. Dominicana, Jamaica, Puerto Rico)","central_asia":"Asia Central","central_europe":"Europa Central (Austria, Polonia, Chequia, Hungría)","central_latin_america":"América Latina Central (Colombia, México, Centroamérica, Venezuela)","central_subsaharan_africa":"África Subsahariana Central","east_asia":"Asia Oriental (China)","eastern_europe":"Europa Oriental (Rusia, Ucrania, Bielorrusia)","eastern_subsaharan_africa":"África Subsahariana Oriental","high_income_asia_pacific":"Asia-Pacífico de altos ingresos (Japón, Corea del Sur)","high_income_north_america":"Norteamérica de altos ingresos (EE.UU., Canadá)","north_africa_middle_east":"Norte de África y Medio Oriente","oceania":"Oceanía","south_asia":"Asia Meridional (India, Pakistán)","southeast_asia":"Sudeste Asiático","southern_latin_america":"América Latina Austral (Argentina, Chile, Uruguay)","southern_subsaharan_africa":"África Subsahariana Austral","tropical_latin_america":"América Latina Tropical (Brasil, Paraguay)","western_europe":"Europa Occidental (España, Alemania, Francia, Italia, Reino Unido)","western_subsaharan_africa":"África Subsahariana Occidental"};
+
+globalThis.WHO_COUNTRY_REGION = {ARG:"southern_latin_america", BOL:"andean_latin_america", BRA:"tropical_latin_america", CHL:"southern_latin_america", COL:"central_latin_america", CRI:"central_latin_america", CUB:"caribbean", DOM:"caribbean", ECU:"andean_latin_america", SLV:"central_latin_america", GTM:"central_latin_america", HND:"central_latin_america", MEX:"central_latin_america", NIC:"central_latin_america", PAN:"central_latin_america", PRY:"tropical_latin_america", PER:"andean_latin_america", PRI:"caribbean", URY:"southern_latin_america", VEN:"central_latin_america", ESP:"western_europe", PRT:"western_europe", USA:"high_income_north_america", CAN:"high_income_north_america", FRA:"western_europe", ITA:"western_europe", DEU:"western_europe", GBR:"western_europe", CHN:"east_asia", IND:"south_asia", JPN:"high_income_asia_pacific"};
+
+globalThis.WHO_COUNTRY_ES = {"ARG":"Argentina", "BOL":"Bolivia", "BRA":"Brasil", "CHL":"Chile", "COL":"Colombia", "CRI":"Costa Rica", "CUB":"Cuba", "DOM":"República Dominicana", "ECU":"Ecuador", "SLV":"El Salvador", "GTM":"Guatemala", "HND":"Honduras", "MEX":"México", "NIC":"Nicaragua", "PAN":"Panamá", "PRY":"Paraguay", "PER":"Perú", "PRI":"Puerto Rico", "URY":"Uruguay", "VEN":"Venezuela", "ESP":"España", "PRT":"Portugal", "USA":"Estados Unidos", "CAN":"Canadá", "FRA":"Francia", "ITA":"Italia", "DEU":"Alemania", "GBR":"Reino Unido", "CHN":"China", "IND":"India", "JPN":"Japón"};
+</script>
+<script>
+// ============================================================================
+// CardioRisk - Motor de calculo de riesgo cardiovascular
+// Port JS validado de implementaciones de referencia open-source:
+//  - SCORE2 / SCORE2-OP: SCORE2 Working Group, Eur Heart J 2021;42:2439-54/2455-67
+//    (coeficientes verificados contra PyCVDRisk 2.0.0, validado vs paper)
+//  - PCE (ASCVD 2013 ACC/AHA): Goff DC Jr et al., JACC 2014;63:2935-59, App. 7
+//  - Framingham 2008 general CVD: D'Agostino RB Sr et al., Circulation 2008;117:743-53
+//  - WHO 2019: WHO CVD Risk Chart Working Group, Lancet Glob Health 2019;7:e1332-45
+// Validacion: vectores publicados (ver al final del archivo / test suite)
+// Unidades internas: mmol/L para colesterol (PCE/Framingham convierten a mg/dL).
+// ============================================================================
+"use strict";
+
+// --------------------------------------------------------------------------
+// SCORE2 (40-69) y SCORE2-OP (70-89), con recalibracion por region ESC
+// --------------------------------------------------------------------------
+const SCORE2_COEF = {
+  male:   { age:0.3742, smoker:0.6012, sbp:0.2777, diabetes:0.6457, tc:0.1458, hdl:-0.2698,
+            age_smoker:-0.0755, age_sbp:-0.0255, age_tc:-0.0281, age_hdl:0.0426, age_diabetes:-0.0983, s0:0.9605 },
+  female: { age:0.4648, smoker:0.7744, sbp:0.3131, diabetes:0.8096, tc:0.1002, hdl:-0.2606,
+            age_smoker:-0.1088, age_sbp:-0.0277, age_tc:-0.0226, age_hdl:0.0613, age_diabetes:-0.1272, s0:0.9776 },
+};
+// [scale1, scale2] por region: low, moderate, high, very_high
+const SCORE2_SCALES = {
+  male:   [[-0.5699,0.7476],[-0.1565,0.8009],[0.3207,0.9360],[0.5836,0.8294]],
+  female: [[-0.7380,0.7019],[-0.3143,0.7701],[0.5710,0.9369],[0.9412,0.8329]],
+};
+const SCORE2_OP_COEF = {
+  male:   { age:0.0634, diabetes:0.4245, smoker:0.3524, sbp:0.0094, tc:0.0850, hdl:-0.3564,
+            age_diabetes:-0.0174, age_smoker:-0.0247, age_sbp:-0.0005, age_tc:0.0073, age_hdl:0.0091,
+            s0:0.7576, mean_lp:0.0929 },
+  female: { age:0.0789, diabetes:0.6010, smoker:0.4921, sbp:0.0102, tc:0.0605, hdl:-0.3040,
+            age_diabetes:-0.0107, age_smoker:-0.0255, age_sbp:-0.0004, age_tc:-0.0009, age_hdl:0.0154,
+            s0:0.8082, mean_lp:0.2290 },
+};
+const SCORE2_OP_SCALES = {
+  male:   [[-0.34,1.19],[0.01,1.25],[0.08,1.15],[0.05,0.70]],
+  female: [[-0.52,1.01],[-0.10,1.10],[0.38,1.09],[0.38,0.69]],
+};
+const ESC_REGION_ES = {
+  low: "Europa de bajo riesgo (España, Francia, Italia, Portugal...)",
+  moderate: "Europa de riesgo moderado (Alemania, Reino Unido, Chequia...)",
+  high: "Europa de alto riesgo (Europa del Este, Turquía, Rusia occidental...)",
+  very_high: "Europa de riesgo muy alto (Ucrania, Rusia, Asia Central...)",
+};
+
+function _recal(uncal, s1, s2) {
+  // 1 - exp(-exp(s1 + s2 * ln(-ln(1 - uncal))))
+  return -Math.expm1(-Math.exp(s1 + s2 * Math.log(-Math.log1p(-uncal))));
+}
+
+function score2Calc(p) {
+  // p: {age, sex('M'|'F'), smoker, sbp, totalChol(mmol/L), hdlChol(mmol/L), diabetes, region}
+  const male = p.sex === "M";
+  const c = male ? SCORE2_COEF.male : SCORE2_COEF.female;
+  const a = (p.age - 60) / 5, sb = (p.sbp - 120) / 20, tc = p.totalChol - 6, hdl = (p.hdlChol - 1.3) / 0.5;
+  const sm = p.smoker ? 1 : 0, dm = p.diabetes ? 1 : 0;
+  const lp = c.age*a + c.smoker*sm + c.sbp*sb + c.diabetes*dm + c.tc*tc + c.hdl*hdl
+           + c.age_smoker*a*sm + c.age_sbp*a*sb + c.age_tc*a*tc + c.age_hdl*a*hdl + c.age_diabetes*a*dm;
+  const uncal = -Math.expm1(Math.exp(lp) * Math.log(c.s0));
+  const sc = SCORE2_SCALES[p.sex === "M" ? "male" : "female"][["low","moderate","high","very_high"].indexOf(p.region)];
+  return _recal(uncal, sc[0], sc[1]);
+}
+
+function score2OpCalc(p) {
+  const male = p.sex === "M";
+  const c = male ? SCORE2_OP_COEF.male : SCORE2_OP_COEF.female;
+  const a = p.age - 73, sb = p.sbp - 150, tc = p.totalChol - 6, hdl = p.hdlChol - 1.4;
+  const sm = p.smoker ? 1 : 0, dm = p.diabetes ? 1 : 0;
+  const lp = c.age*a + c.diabetes*dm + c.smoker*sm + c.sbp*sb + c.tc*tc + c.hdl*hdl
+           + c.age_diabetes*a*dm + c.age_smoker*a*sm + c.age_sbp*a*sb + c.age_tc*a*tc + c.age_hdl*a*hdl;
+  const uncal = -Math.expm1(Math.exp(lp - c.mean_lp) * Math.log(c.s0));
+  const sc = SCORE2_OP_SCALES[p.sex === "M" ? "male" : "female"][["low","moderate","high","very_high"].indexOf(p.region)];
+  return _recal(uncal, sc[0], sc[1]);
+}
+
+// --------------------------------------------------------------------------
+// Pooled Cohort Equations (2013 ACC/AHA ASCVD)
+// --------------------------------------------------------------------------
+const PCE_COEF = {
+  "F_white": { lnAge:-29.799, lnAgeSq:4.884, lnTc:13.540, lnAgeTc:-3.114, lnHdl:-13.578, lnAgeHdl:3.149,
+               lnSbpTrt:2.019, lnSbpUntrt:1.957, smoker:7.574, lnAgeSmoker:-1.665, diabetes:0.661, mean:-29.18, s0:0.9665 },
+  "F_aa":    { lnAge:17.114, lnTc:0.940, lnHdl:-18.920, lnAgeHdl:4.475, lnSbpTrt:29.291, lnAgeSbpTrt:-6.432,
+               lnSbpUntrt:27.820, lnAgeSbpUntrt:-6.087, smoker:0.691, diabetes:0.874, mean:86.61, s0:0.9533 },
+  "M_white": { lnAge:12.344, lnTc:11.853, lnAgeTc:-2.664, lnHdl:-7.990, lnAgeHdl:1.769,
+               lnSbpTrt:1.797, lnSbpUntrt:1.764, smoker:7.837, lnAgeSmoker:-1.795, diabetes:0.658, mean:61.18, s0:0.9144 },
+  "M_aa":    { lnAge:2.469, lnTc:0.302, lnHdl:-0.307, lnSbpTrt:1.916, lnSbpUntrt:1.809,
+               smoker:0.549, diabetes:0.645, mean:19.54, s0:0.8954 },
+};
+const MG_PER_MMOL = 38.669924; // 1/0.02586 (mg/dL -> mmol/L)
+
+function pceCalc(p) {
+  // p: {age, sex, race('white'|'aa'), totalChol(mg/dL), hdlChol(mg/dL), sbp, bpTreated, smoker, diabetes}
+  const key = (p.sex === "M" ? "M_" : "F_") + (p.race === "aa" ? "aa" : "white");
+  const c = PCE_COEF[key];
+  const la = Math.log(p.age), la2 = la * la;
+  const ltc = Math.log(p.totalChol), lhdl = Math.log(p.hdlChol), lsbp = Math.log(p.sbp);
+  const sm = p.smoker ? 1 : 0, dm = p.diabetes ? 1 : 0;
+  let lp = c.lnAge*la;
+  if (c.lnAgeSq !== undefined) lp += c.lnAgeSq*la2;
+  if (c.lnAgeTc !== undefined) lp += c.lnAgeTc*la*ltc;
+  lp += c.lnTc*ltc + c.lnHdl*lhdl;
+  if (c.lnAgeHdl !== undefined) lp += c.lnAgeHdl*la*lhdl;
+  if (p.bpTreated) {
+    lp += c.lnSbpTrt*lsbp;
+    if (c.lnAgeSbpTrt !== undefined) lp += c.lnAgeSbpTrt*la*lsbp;
+  } else {
+    lp += c.lnSbpUntrt*lsbp;
+    if (c.lnAgeSbpUntrt !== undefined) lp += c.lnAgeSbpUntrt*la*lsbp;
+  }
+  lp += c.smoker*sm;
+  if (c.lnAgeSmoker !== undefined) lp += c.lnAgeSmoker*la*sm;
+  lp += c.diabetes*dm;
+  return -Math.expm1(Math.exp(lp - c.mean) * Math.log(c.s0));
+}
+
+// --------------------------------------------------------------------------
+// Framingham 2008 (perfil general CVD, modelo laboratorio)
+// --------------------------------------------------------------------------
+const FRS_COEF = {
+  male:   { lnAge:3.06117, lnTc:1.12370, lnHdl:-0.93263, lnSbpUntrt:1.93303, lnSbpTrt:1.99881,
+            smoker:0.65451, diabetes:0.57367, s0:0.88936, mean:23.9802 },
+  female: { lnAge:2.32888, lnTc:1.20904, lnHdl:-0.70833, lnSbpUntrt:2.76157, lnSbpTrt:2.82263,
+            smoker:0.52873, diabetes:0.69154, s0:0.95012, mean:26.1931 },
+};
+function frsCalc(p) {
+  // p: {age, sex, totalChol(mg/dL), hdlChol(mg/dL), sbp, bpTreated, smoker, diabetes}
+  const c = p.sex === "M" ? FRS_COEF.male : FRS_COEF.female;
+  const la = Math.log(p.age), ltc = Math.log(p.totalChol), lhdl = Math.log(p.hdlChol), lsbp = Math.log(p.sbp);
+  const lp = c.lnAge*la + c.lnTc*ltc + c.lnHdl*lhdl
+           + (p.bpTreated ? c.lnSbpTrt : c.lnSbpUntrt) * lsbp
+           + c.smoker*(p.smoker?1:0) + c.diabetes*(p.diabetes?1:0);
+  return -Math.expm1(Math.exp(lp - c.mean) * Math.log(c.s0));
+}
+
+// --------------------------------------------------------------------------
+// WHO 2019 (lab y nonlab) - usa WHO_CAL_2017/WHO_COUNTRY_REGION (who_data.js)
+// --------------------------------------------------------------------------
+const WHO_LAB = {
+  mi: {
+    male:   { age:0.0719227, chol:0.2284944, sbp:0.0132183, diabetes:0.6410114, smoker:0.5638109,
+              chol_age:-0.0045806, sbp_age:-0.0001576, diabetes_age:-0.0124966, smoker_age:-0.0182545, s0:0.9540108 },
+    female: { age:0.1020713, chol:0.2050377, sbp:0.015823, diabetes:1.070358, smoker:1.053223,
+              chol_age:-0.0051932, sbp_age:-0.0001378, diabetes_age:-0.0234174, smoker_age:-0.0332666, s0:0.9894159 },
+  },
+  stroke: {
+    male:   { age:0.0986578, chol:0.029526, sbp:0.0222629, diabetes:0.6268712, smoker:0.4981217,
+              chol_age:0.00142, sbp_age:-0.0004147, diabetes_age:-0.026302, smoker_age:-0.0150561, s0:0.9849257 },
+    female: { age:0.1056632, chol:0.0257782, sbp:0.0206278, diabetes:0.8581998, smoker:0.7443627,
+              chol_age:-0.0021387, sbp_age:-0.0004897, diabetes_age:-0.0209826, smoker_age:-0.0200822, s0:0.9890569 },
+  },
+};
+const WHO_NONLAB = {
+  mi: {
+    male:   { age:0.073593, bmi:0.0337219, sbp:0.0133937, smoker:0.5954767,
+              bmi_age:-0.0010432, sbp_age:-0.0001837, smoker_age:-0.0200831, s0:0.9544258 },
+    female: { age:0.1049418, bmi:0.0257616, sbp:0.016726, smoker:1.093132,
+              bmi_age:-0.0006537, sbp_age:-0.0001966, smoker_age:-0.0343739, s0:0.9887124 },
+  },
+  stroke: {
+    male:   { age:0.097674, bmi:0.0159518, sbp:0.0227294, smoker:0.4999862,
+              bmi_age:-0.0003516, sbp_age:-0.0004374, smoker_age:-0.0153895, s0:0.984826 },
+    female: { age:0.1046105, bmi:0.0036406, sbp:0.0216741, smoker:0.7399405,
+              bmi_age:-0.0000129, sbp_age:-0.0005311, smoker_age:-0.0203997, s0:0.9885706 },
+  },
+};
+
+function _whoRisk(coefs, sex, age_c, sbp_c, x_c, x_name, sm, dm) {
+  const k = (key) => (sex === "M" ? coefs.male[key] : coefs.female[key]);
+  let lp = k("age")*age_c + k(x_name)*x_c + k("sbp")*sbp_c + k("smoker")*sm
+         + k(x_name + "_age")*x_c*age_c + k("sbp_age")*sbp_c*age_c + k("smoker_age")*sm*age_c;
+  if (dm !== null) lp += k("diabetes")*dm + k("diabetes_age")*dm*age_c;
+  return -Math.expm1(Math.exp(lp) * Math.log(k("s0")));
+}
+
+function whoCalc(p) {
+  // p: {age, sex, sbp, smoker, version('lab'|'nonlab'), totalChol?, diabetes?, bmi?, country}
+  const region = WHO_COUNTRY_REGION[p.country];
+  if (!region) return NaN;
+  const cal = WHO_CAL_2017[region] && WHO_CAL_2017[region][p.sex === "M" ? "male" : "female"];
+  if (!cal) return NaN;
+  const lab = p.version === "lab";
+  const off = lab ? 0 : 4;
+  const coefs = lab ? WHO_LAB : WHO_NONLAB;
+  const x_name = lab ? "chol" : "bmi";
+  const x_c = (lab ? p.totalChol - 6 : p.bmi - 25);
+  const age_c = p.age - 60, sbp_c = p.sbp - 120, sm = p.smoker ? 1 : 0;
+  const dm = lab ? (p.diabetes ? 1 : 0) : null;
+  const p_mi = _recal(_whoRisk(coefs.mi, p.sex, age_c, sbp_c, x_c, x_name, sm, dm), cal[off+0], cal[off+1]);
+  const p_st = _recal(_whoRisk(coefs.stroke, p.sex, age_c, sbp_c, x_c, x_name, sm, dm), cal[off+2], cal[off+3]);
+  return 1 - (1 - p_mi) * (1 - p_st);
+}
+
+// --------------------------------------------------------------------------
+// Categorizacion por guias
+// --------------------------------------------------------------------------
+function score2Category(p, riskPct) {
+  // ESC 2021: <50a <2.5 / 2.5-7.5 / >=7.5 ; 50-69a <5 / 5-10 / >=10 ; >=70a <7.5 / 7.5-15 / >=15
+  if (p.age < 50) return riskPct < 2.5 ? "lm" : (riskPct < 7.5 ? "high" : "vhigh");
+  if (p.age < 70) return riskPct < 5 ? "lm" : (riskPct < 10 ? "high" : "vhigh");
+  return riskPct < 7.5 ? "lm" : (riskPct < 15 ? "high" : "vhigh");
+}
+function whoCategory(riskPct) {
+  // WHO 2019: <10 bajo, 10-20 moderado, 20-30 alto, >=30 muy alto
+  if (riskPct < 10) return "low";
+  if (riskPct < 20) return "moderate";
+  if (riskPct < 30) return "high";
+  return "vhigh";
+}
+function pceCategory(riskPct) {
+  // ACC/AHA 2019: <5% bajo, 5-7.5% borderline, >=7.5% alto; >=20% muy alto
+  if (riskPct < 5) return "low";
+  if (riskPct < 7.5) return "borderline";
+  if (riskPct < 20) return "high";
+  return "vhigh";
+}
+function frsCategory(riskPct) {
+  // Framingham 2008: <10% bajo, 10-20% intermedio, >20% alto
+  if (riskPct < 10) return "low";
+  if (riskPct <= 20) return "moderate";
+  return "high";
+}
+
+// Exportar para Node (tests) sin romper el navegador
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { score2Calc, score2OpCalc, pceCalc, frsCalc, whoCalc,
+                     score2Category, whoCategory, pceCategory, frsCategory, MG_PER_MMOL };
+}
+</script>
+<script>
+// ============================================================================
+// CONTENIDO EDUCATIVO - basado en guias ESC 2021/2024, ACC/AHA, ADA, OMS
+// Cada tema: id, icono, titulo, descripcion, minutos, articulo (HTML)
+// ============================================================================
+"use strict";
+const EDU_CONTENT = [
+{
+  id: "colesterol", icon: "🥑", title: "Colesterol y lipidos",
+  desc: "LDL, HDL y triglicéridos: qué significan tus números y las metas según tu riesgo.",
+  mins: 6,
+  article: `
+<h3>Colesterol: la materia prima de la aterosclerosis</h3>
+<p>El colesterol es una grasa esencial para el cuerpo, pero cuando las partículas de LDL ("colesterol malo") circulan en exceso, se infiltran en las paredes de las arterias e inician la placa de ateroma. Esa placa crece silenciosamente durante décadas hasta que estrecha la arteria o se rompe y provoca un infarto o un accidente cerebrovascular (ACV).</p>
+<div class="keybox"><b>Idea clave:</b> no hay un nivel de LDL "normal" universal — la meta depende de tu riesgo cardiovascular total. Cuanto mayor el riesgo, más baja la meta.</div>
+<h4>Tus números y qué significan</h4>
+<ul>
+<li><b>LDL (colesterol de baja densidad):</b> el principal causante de placa. Es el número que más importa y el objetivo del tratamiento.</li>
+<li><b>HDL (alta densidad):</b> ayuda a retirar colesterol de las arterias. Valores bajos (&lt;40 mg/dL en hombres, &lt;50 en mujeres) aumentan el riesgo.</li>
+<li><b>Triglicéridos:</b> muy elevados (&gt;500 mg/dL) pueden causar pancreatitis; elevados reflejan resistencia a la insulina y aumentan riesgo vascular.</li>
+<li><b>Colesterol total:</b> poco útil por sí solo; se interpreta junto al HDL y LDL.</li>
+</ul>
+<h4>Metas de LDL según tu categoría de riesgo (ESC/EAS)</h4>
+<div class="num">
+<b>Muy alto riesgo</b> (ECV previa, diabetes con daño orgánico, ERC avanzada): LDL &lt;55 mg/dL (1.4 mmol/L) y reducción ≥50%.<br>
+<b>Alto riesgo</b> (un factor mayor o SCORE2 alto): LDL &lt;70 mg/dL (1.8 mmol/L).<br>
+<b>Riesgo moderado</b>: LDL &lt;100 mg/dL (2.6 mmol/L).<br>
+<b>Riesgo bajo</b>: LDL &lt;116 mg/dL (3.0 mmol/L).
+</div>
+<h4>Cómo bajar el LDL de forma comprobada</h4>
+<ol>
+<li><b>Grasas saturadas al mínimo:</b> menos de un 10% de las calorías (guías ESC). Está en embutidos, quesos curados, mantequilla, carnes grasas y bollería.</li>
+<li><b>Fibra soluble todos los días:</b> avena, legumbres, manzana, ciruelas. La fibra secuestra sales biliares y reduce la absorción de colesterol.</li>
+<li><b>Esteroles/estanoles vegetales</b> (2 g/día): reducen LDL ~7-10%. Se encuentran en leches y margarinas enriquecidas.</li>
+<li><b>Frutos secos (30 g/día)</b> y aceite de oliva como grasa principal: patrón mediterráneo.</li>
+<li><b>Si la dieta no basta, la estatina:</b> reduce LDL 30-50% y el riesgo de eventos ~25% por cada mmol/L de descenso. La decide tu médico según tu riesgo, no un número aislado.</li>
+</ol>
+<div class="warnbox"><b>Consulta siempre:</b> la decisión de iniciar estatinas, la dosis y los controles son de tu médico. Esta app te ayuda a entender tus números y a preparar la consulta con preguntas concretas.</div>
+<p class="src-list">Fuentes: ESC/EAS Guidelines for the management of dyslipidaemias (Eur Heart J 2021;42:3227-3237, actualizada 2023); ESC 2021 prevention guideline (Eur Heart J 2021;42:3227); OMS, hoja informativa sobre colesterol (2023).</p>
+` },
+{
+  id: "hta", icon: "🩸", title: "Hipertension arterial",
+  desc: "El factor silencioso: cómo medir bien, cuándo es alta y cómo bajarla sin medicarse (o con menos fármacos).",
+  mins: 7,
+  article: `
+<h3>Hipertensión: el asesino silencioso</h3>
+<p>La presión arterial (PA) alta daña la pared de las arterias todos los días, sin síntomas, y es la causa modificable número uno de muerte en el mundo. Se le atribuye cerca de la mitad de las enfermedades del corazón y de los ACV. La buena noticia: bajarla reduce de forma proporcional el riesgo — aproximadamente un 20-25% menos de eventos vasculares por cada 10 mmHg de descenso de la PAS en pacientes con HTA.</p>
+<h4>¿Cuándo se considera alta? (clasificación ESC 2024, consulta ≥2 veces)</h4>
+<ul>
+<li><b>No elevada:</b> &lt;120/70 mmHg</li>
+<li><b>Elevada (sin HTA):</b> 120-139 / 70-89 mmHg → cambios de estilo de vida y control anual</li>
+<li><b>Hipertensión:</b> ≥140/90 mmHg → confirmar con MAPA/AMPA (medición domiciliaria o ambulatoria) y valorar tratamiento</li>
+<li><b>En casa (domiciliaria):</b> ≥135/85 mmHg equivale a HTA</li>
+</ul>
+<h4>Mide bien: la técnica importa</h4>
+<ol>
+<li>5 minutos de reposo, sentado, espalda apoyada, sin hablar ni cruzar las piernas.</li>
+<li>Brazo apoyado a la altura del corazón, manguito del tamaño correcto (cubre el 80% del brazo).</li>
+<li>Dos mediciones separadas 1-2 minutos; registra el promedio. Nada de café, ejercicio o tabaco en los 30 minutos previos.</li>
+</ol>
+<div class="keybox">Registra en la Bitácora tus presiones con la fecha: ver el promedio de varias semanas vale más que una cifra aislada.</div>
+<h4>Bajar la presión sin fármacos (o reducir la dosis)</h4>
+<ul>
+<li><b>Sodio &lt;2 g/día (≈5 g de sal):</b> reduce la PAS 5-6 mmHg. Cocina sin sal, evita ultraprocesados (aportan el 70% de la sodio de la dieta).</li>
+<li><b>Peso:</b> cada kg perdido baja la PAS ~1 mmHg.</li>
+<li><b>Dietas DASH y mediterránea:</b> 8-11 mmHg de descenso en hipertensos.</li>
+<li><b>Ejercicio aerobio:</b> 150 min/semana reduce 5-8 mmHg; el entrenamiento isométrico (planchas) también es eficaz.</li>
+<li><b>Alcohol:</b> reducir a cero o mínimo reduce la PA; el tabaco hay que dejarlo del todo.</li>
+<li><b>Sueño:</b> la apnea del sueño es causa frecuente de HTA resistente; si roncas y duermes mal, coméntalo.</li>
+</ul>
+<div class="warnbox">Si tu PA es ≥180/120 mmHg, o va acompañada de dolor torácico, falta de aire, visión borrosa o debilidad, busca atención médica urgente.</div>
+<p class="src-list">Fuentes: ESC Guidelines for elevated blood pressure and hypertension (Eur Heart J 2024;45:3912-4018); OMS, Guideline for the pharmacological treatment of hypertension in adults (2021); Williams B et al., NutriGen Alliance analysis of BP-lowering (Lancet 2016).</p>
+` },
+{
+  id: "infarto", icon: "🫀", title: "Infarto de miocardio",
+  desc: "Reconocer los síntomas a tiempo, qué pasa en las primeras horas y cómo evitar un segundo evento.",
+  mins: 7,
+  article: `
+<h3>El infarto: una urgencia donde cada minuto cuenta</h3>
+<p>Un infarto agudo de miocardio (IAM) ocurre cuando un coágulo bloquea de repente una arteria coronaria. La zona del corazón que alimentaba esa arteria empieza a morir. Abriirla rápido salva músculo y vidas: por eso reconocer síntomas y llamar a emergencias de inmediato es la decisión más importante que puedes tomar.</p>
+<h4>Síntomas típicos y atípicos</h4>
+<ul>
+<li><b>Típico:</b> dolor u opresión en el centro del pecho, &gt;15 minutos, que puede irradiarse a brazo izquierdo, mandíbula o espalda; sudoración fría, náuseas, falta de aire.</li>
+<li><b>Atípico:</b> molestia "de digestión", cansancio repentino extremo, dolor solo en mandíbula o solo en la espalda — más frecuente en mujeres, personas mayores y diabéticos.</li>
+</ul>
+<div class="keybox"><b>Ante la duda, llama a emergencias ( Perú 106 / México 911 / Colombia 123 / España 112 / Arg. 107 / Chile 131 )</b> y no conduzcas tú mismo. Masticar aspirina solo si el operador o un médico lo indican.</div>
+<h4>Primeras horas: qué hace el hospital</h4>
+<ol>
+<li><b>ECG en 10 minutos:</b> confirma si hay obstrucción completa (IAM con supradesnivel).</li>
+<li><b>Angioplastia primaria:</b> abrir la arteria con un catéter y stent. Ideal en &lt;90-120 min desde el diagnóstico. Si no es posible, fármacos que disuelven el coágulo.</li>
+<li><b>Doble antiagregación + estatina intensa + betabloqueante/IECA</b> según el caso: son los pilares para evitar un nuevo evento.</li>
+</ol>
+<h4>Tras el alta: prevención secundaria de verdad</h4>
+<ul>
+<li><b>Rehabilitación cardiaca:</b> reduce mortalidad ~20-30% y casi nadie la usa. Pregunta por ella.</li>
+<li><b>Meta de LDL &lt;55 mg/dL:</b> tras un infarto eres paciente de muy alto riesgo.</li>
+<li><b>Presión &lt;130/80 si la toleras, PA no mayor de 140/90 jamás.</b></li>
+<li><b>Dejar de fumar</b> es la medida más rentable: reduce a la mitad el riesgo de reinfarto en 1-2 años.</li>
+<li><b>Vacunación antigripal:</b> el infarto aumenta en temporada de gripe.</li>
+<li><b>Depresión y estrés:</b> frecuentes tras el IAM y que empeoran el pronóstico; trátalos como parte de la prevención.</li>
+</ul>
+<p class="src-list">Fuentes: ESC Guidelines ACS 2023 (Eur Heart J 2023;44:3720-3826); ESC 2021 prevention guideline; AHA chest pain guideline 2021 (Circulation 2021;144:e369-e452).</p>
+` },
+{
+  id: "acv", icon: "🧠", title: "Accidente cerebrovascular (ACV)",
+  desc: "La FAST: detectar un derrame o trombo cerebral en segundos y actuar en la ventana de oro.",
+  mins: 6,
+  article: `
+<h3>ACV: tiempo es cerebro</h3>
+<p>Un accidente cerebrovascular sucede cuando una arteria del cerebro se obstruye (isquémico, 85% de los casos) o se rompe (hemorrágico). Cada minuto sin riego sanguíneo mueren millones de neuronas: los tratamientos solo funcionan en las primeras horas, así que reconocerlo rápido es literalmente salvar el cerebro.</p>
+<h4>La regla FAST (actúa YA)</h4>
+<ul>
+<li><b>F — Face:</b> pide sonreír. ¿Se cae un lado de la cara?</li>
+<li><b>A — Arms:</b> pide levantar ambos brazos. ¿Uno cae?</li>
+<li><b>S — Speech:</b> pide repetir una frase. ¿Arrastrada o incomprensible?</li>
+<li><b>T — Time:</b> si hay cualquier signo, llama emergencias y anota la hora de inicio de los síntomas. Esa hora decide si puede recibir trombólisis (ventana &lt;4.5 h) o trombectomía (&lt;24 h en casos seleccionados).</li>
+</ul>
+<div class="keybox">También alertan: pérdida súbita de visión de un ojo, adormecimiento de un lado del cuerpo, vértigo con desequilibrio o dolor de cabeza brusco e intensísimo ("el peor de mi vida").</div>
+<h4>Después de un ACV o AIT (prevención secundaria)</h4>
+<ul>
+<li><b>Buscar la causa:</b> el estudio (ecografía de carótidas, monitorización del ritmo cardiaco) define el tratamiento: antiagregación si es aterotrombótico, anticoagulación si es por fibrilación auricular.</li>
+<li><b>Presión &lt;130/80:</b> el control de la PA es la medida número uno tras un ACV isquémico.</li>
+<li><b>Estatina intensa</b> (LDL &lt;70, muchos neurólogos persiguen &lt;55 tras ictus aterotrombótico).</li>
+<li><b>Diabetes:</b> control glucémico y HbA1c individualizada.</li>
+<li><b>Fibrilación auricular detectada:</b> anticoagular según CHA₂DS₂-VASc; no usar aspirina "por si acaso".</li>
+<li><b>Rehabilitación precoz</b> (fisioterapia, lenguaje, ocupacional): la plasticidad cerebral máxima ocurre en los primeros 3-6 meses.</li>
+</ul>
+<h4>Prevenir el primero (prevención primaria)</h4>
+<p>Los mismos factores del corazón: PA controlada (el más importante para ACV), no fumar, actividad física, peso, alcohol bajo control y detectar fibrilación auricular si hay palpitaciones en personas mayores. La dieta mediterránea reduce el riesgo de ACV en ~30% en estudios de intervención.</p>
+<p class="src-list">Fuentes: AHA/ASA Guidelines for the Prevention of Stroke (2024); ESO guidelines 2021; ESC 2021 prevention guideline; ESO/ESMINT thrombectomy indications.</p>
+` },
+{
+  id: "paro", icon: "⚡", title: "Paro cardiaco: RCP y DEA",
+  desc: "Qué hacer ante un colapso: maniobras de reanimación y desfibrilador antes de que llegue la ambulancia.",
+  mins: 5,
+  article: `
+<h3>Paro cardiaco: tú eres el primer eslabón</h3>
+<p>En un paro cardiaco el corazón deja de bombear y la persona colapsa sin pulso y sin respirar normal. Cada minuto sin reanimación resta un 7-10% de probabilidad de supervivencia. La cadena de supervivencia tiene 3 eslabones que dependen de un testigo — posiblemente tú: <b>llamar → comprimir → desfibrilar</b>.</p>
+<h4>Pasos ante un colapso</h4>
+<ol>
+<li><b>Comprueba respuesta:</b> habla fuerte y sacude los hombros. Nada → grita pidiendo ayuda.</li>
+<li><b>Llama a emergencias</b> (o manda a alguien) y pide un <b>DEA</b> (desfibrilador externo automático) — hay en aeropuertos, centros comerciales, estadios.</li>
+<li><b>Comprueba respiración:</b> mirando el pecho, máximo 10 segundos. Ausente o solo jadeo/boqueo (gasping) → paro. El jadeo agónico NO es respirar.</li>
+<li><b>RCP:</b> centro del pecho (mitad inferior del esternón), talones de la mano entrelazados, brazos rectos, <b>comprime fuerte y rápido: 5-6 cm, 100-120/min</b>, al ritmo de "Stayin' Alive". No temas romper costillas: es preferible a morir.</li>
+<li><b>DEA llega:</b> enciéndelo y sigue sus instrucciones de voz. Analiza el ritmo y solo descarga si toca. Tras la descarga, sigue comprimiendo.</li>
+<li><b>No pares</b> hasta que la persona responda o lleguen los servicios médicos.</li>
+</ol>
+<div class="keybox">RCP solo con manos (sin respiraciones) es igual de eficaz en los primeros minutos en adultos. Lo importante es no dejar de comprimir.</div>
+<h4>Paro cardiaco vs infarto</h4>
+<p>El infarto es un problema de cañería (una arteria tapada); el paro es un problema eléctrico o de bomba. Un infarto puede degenerar en paro, pero la mayoría de los paros ocurren por arritmias (fibrilación ventricular) sobre corazones enfermos — y esa arritmia inicial es la que el DEA puede revertir con una descarga. Por eso los DEA en espacios públicos salvan vidas.</p>
+<h4>¿Se puede prever?</h4>
+<p>A veces hay avisos en las semanas previas: desmayos, palpitaciones rápidas, dolor torácico con esfuerzo, antecedentes familiares de paro súbito o muerte súbita &lt;50 años sin causa. Ante cualquiera de ellos: evaluación cardiológica con ECG y ecocardiograma. Los deportes de alto esfuerzo en personas no entrenadas con riesgo cardiaco oculto son un escenario clásico.</p>
+<p class="src-list">Fuentes: ILCOR/AHA Guidelines for CPR and ECC (Circulation 2020;142:S366); ERC Guidelines 2021 (Resuscitation 2021;161); AHA "Chain of Survival".</p>
+` },
+{
+  id: "estilo", icon: "🥗", title: "Estilo de vida y riesgo",
+  desc: "Dieta, ejercicio, sueño, tabaco y estrés: los 5 pilares que mueven tu riesgo más que cualquier pastilla.",
+  mins: 8,
+  article: `
+<h3>El poder de los hábitos</h3>
+<p>Los grandes estudios de cohortes coinciden: seguir cinco hábitos saludables (dieta, no fumar, ≥3.5 h/semana de ejercicio, moderar el alcohol y controlar el peso) se asocia a 12-14 años más de esperanza de vida a los 50 años y a una reducción de ~80% del riesgo de infarto frente a no seguir ninguno. Ningún fármaco se acerca a ese efecto combinado.</p>
+<h4>1. Dieta: patrón mediterráneo, no "dietas milagro"</h4>
+<ul>
+<li>Verduras ≥2 raciones/día, fruta ≥2, legumbres ≥3/semana, pescado ≥2/semana (azul incluido), frutos secos 30 g/día, aceite de oliva como grasa base, cereales integrales.</li>
+<li>Reducir: carnes rojas &lt;2/semana, embutidos, ultraprocesados, bebidas azucaradas, sal &lt;5 g/día, alcohol lo menos posible (o mejor cero).</li>
+<li>Evidencia de primer nivel: PREDIMED mostró ~30% menos de eventos vasculares con dieta mediterránea enriquecida en aceite de oliva/frutos secos frente a dieta control.</li>
+</ul>
+<h4>2. Ejercicio: todo cuenta, algo es mejor que nada</h4>
+<ul>
+<li><b>Aerobio:</b> 150-300 min/semana moderado (anda rápido, baila, nada, pedalea) o 75-150 vigoroso. Las personas que pasan de sedentarias a algo activo ganan el mayor salto de beneficio.</li>
+<li><b>Fuerza:</b> 2 sesiones/semana (pesas, bandas, peso corporal) — protege músculo, hueso y metabolismo.</li>
+<li><b>Sentarse menos:</b> interrumpe el sedentarismo cada 30-60 min; el riesgo vascular de estar sentado todo el día no se borra solo con gimnasio.</li>
+<li><b>Cardiopatía establecida:</b> el ejercicio es seguro y eficaz dentro de un programa de rehabilitación cardiaca.</li>
+</ul>
+<h4>3. Tabaco: no hay nivel seguro</h4>
+<p>Dejarlo es, para un fumador, la single medida más rentable: al año el riesgo de infarto cae a la mitad; a los 10-15 años el riesgo se aproxima al de no fumador (aunque el riesgo de ACV se normaliza antes). Los cigarrillos electrónicos no son "inofensivos": para el corazón, lo seguro es cero nicotina. La mejor tasa de éxito es con apoyo profesional + farmacoterapia (vareniclina/bupropión + parches).</p>
+<h4>4. Sueño y estrés</h4>
+<ul>
+<li>Dormir &lt;6 h o &gt;9 h de forma crónica se asocia a más HTA, obesidad y eventos. La apnea del sueño (ronquidos + sueño no reparador + somnolencia diurna) es tratable y muy frecuente en hipertensos.</li>
+<li>El estrés crónico y la ira elevan el riesgo; la depresión tras un evento empeora el pronóstico. Ejercicio, técnicas de relajación, higiene del sueño y pedir ayuda psicológica son prevención cardiovascular, no un lujo.</li>
+</ul>
+<h4>5. Peso y perímetro abdominal</h4>
+<p>El objetivo realista es perder 5-10% del peso actual si tienes sobrepeso u obesidad: mejora PA, glucosa y lípidos. El perímetro abdominal (alto riesgo: ≥94 cm hombres / ≥80 cm mujeres en población latina) refleja la grasa visceral, más dañina que la del IMC. Si el IMC es ≥35 con comorbilidades, pregunta por tratamientos modernos (GLP-1) que además reducen eventos cardiovasculares en pacientes seleccionados.</p>
+<div class="keybox">Empieza pequeño: un cambio sostenido (andar 30 min diarios + refresco cero) vale más que un plan perfecto que abandonas en tres semanas.</div>
+<p class="src-list">Fuentes: ESC 2021 prevention guideline; Li Y et al., BMJ 2020 (hábitos y esperanza de vida); Estruch R et al., NEJM 2018 (PREDIMED); OMS physical activity guidelines 2020.</p>
+` },
+];
+</script>
+<script>
+// ============================================================================
+// APP PRINCIPAL - CardioRisk
+// Almacenamiento: localStorage (multi-usuario, hash de contrasena con SHA-256 + salt)
+// La app NO prescribre medicamentos: contenido educativo y alertas basadas en guias.
+// ============================================================================
+"use strict";
+
+// ---------------- Utilidades ----------------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function hashPass(pass, salt) { return sha256Hex(salt + "::" + pass); }
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function fmtDate(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`;
+}
+function todayISO() { return new Date().toISOString().slice(0, 10); }
+function daysSince(iso) { return Math.floor((Date.now() - new Date(iso + "T00:00:00")) / 864e5); }
+
+// ---------------- Cifrado de datos personales (WebCrypto AES-GCM) ----------
+const CRYPTO_KEY = "cardiorisk-key-v1";
+async function getEncKey() {
+  const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(CRYPTO_KEY + "|" + (localStorage.getItem("cr_device") || "")));
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+function b64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function unb64(s) { return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
+async function encJSON(obj) {
+  const key = await getEncKey(); const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { iv: b64(iv), ct: b64(ct) };
+}
+async function decJSON(pkg) {
+  const key = await getEncKey();
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(pkg.iv) }, key, unb64(pkg.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+// ---------------- Cuentas y sesion ----------------
+const LS_USERS = "cr_users_v1", LS_SESSION = "cr_session_v1";
+let USERS = {};      // {username: {name, salt, hash, created}}
+let S = null;        // sesion: {user, profile, logs, calcs}
+
+function loadUsers() {
+  try { USERS = JSON.parse(localStorage.getItem(LS_USERS)) || {}; } catch (e) { USERS = {}; }
+}
+function saveUsers() { localStorage.setItem(LS_USERS, JSON.stringify(USERS)); }
+function userKey(u) { return "cr_data_" + u; }
+async function loadUserData(u) {
+  const raw = localStorage.getItem(userKey(u));
+  if (!raw) return { profile: {}, logs: [], calcs: [] };
+  try { return await decJSON(JSON.parse(raw)); } catch (e) { return { profile: {}, logs: [], calcs: [] }; }
+}
+async function saveUserData() {
+  if (!S) return;
+  localStorage.setItem(userKey(S.user), JSON.stringify(await encJSON({ profile: S.profile, logs: S.logs, calcs: S.calcs })));
+}
+function setSession(u) { localStorage.setItem(LS_SESSION, u); }
+function getSession() { return localStorage.getItem(LS_SESSION); }
+function clearSession() { localStorage.removeItem(LS_SESSION); }
+
+// ---------------- Login / registro ----------------
+function showAuthMsg(text, ok) {
+  const m = $("auth-msg"); m.textContent = text; m.className = "form-msg " + (ok ? "ok" : "err");
+}
+function bindAuth() {
+  $("to-register").addEventListener("click", () => { $("login-form").style.display = "none"; $("register-form").style.display = "block"; showAuthMsg("", false); });
+  $("to-login").addEventListener("click", () => { $("register-form").style.display = "none"; $("login-form").style.display = "block"; showAuthMsg("", false); });
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const u = $("li-user").value.trim().toLowerCase(), p = $("li-pass").value;
+    const rec = USERS[u];
+    if (!rec) { showAuthMsg("Usuario no encontrado. Crea una cuenta si es tu primera vez.", false); return; }
+    const h = await hashPass(p, rec.salt);
+    if (h !== rec.hash) { showAuthMsg("Contraseña incorrecta.", false); return; }
+    await startSession(u);
+  });
+  $("register-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("rg-name").value.trim(), u = $("rg-user").value.trim().toLowerCase();
+    const p = $("rg-pass").value, p2 = $("rg-pass2").value;
+    if (USERS[u]) { showAuthMsg("Ese usuario ya existe; elige otro.", false); return; }
+    if (p !== p2) { showAuthMsg("Las contraseñas no coinciden.", false); return; }
+    const salt = crypto.getRandomValues(new Uint8Array(16)).reduce((s, b) => s + b.toString(16).padStart(2, "0"), "");
+    USERS[u] = { name, salt, hash: await hashPass(p, salt), created: todayISO() };
+    saveUsers();
+    await startSession(u);
+    toast("Cuenta creada. ¡Bienvenido/a, " + name + "!");
+  });
+}
+async function startSession(u) {
+  S = Object.assign({ user: u }, await loadUserData(u));
+  setSession(u);
+  $("login-screen").style.display = "none";
+  $("app").style.display = "flex";
+  renderAll();
+}
+function logout() {
+  saveUserData();
+  clearSession(); S = null;
+  $("app").style.display = "none";
+  $("login-screen").style.display = "flex";
+  $("li-pass").value = ""; $("rg-pass").value = ""; $("rg-pass2").value = "";
+  showAuthMsg("", false);
+}
+
+// ---------------- Navegacion ----------------
+let currentView = "home";
+function go(view) {
+  currentView = view;
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + view));
+  document.querySelectorAll("nav.bottombar button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  window.scrollTo({ top: 0 });
+  if (view === "home") renderHome();
+  if (view === "log") renderLog();
+  if (view === "edu") renderEdu();
+  if (view === "profile") renderProfile();
+}
+function bindNav() {
+  document.querySelectorAll("nav.bottombar button").forEach((b) => b.addEventListener("click", () => go(b.dataset.view)));
+  $("avatar").addEventListener("click", () => go("profile"));
+}
+
+// ---------------- Perfil ----------------
+function defaultProfile() {
+  return {
+    name: "", birth: "", sex: "", height: "", country: "PER",
+    prevention: "primary", conditions: [], meds: [],
+    alerts: { bp: true, lip: true, a1c: false, w: true },
+  };
+}
+function ageFromBirth() {
+  if (!S.profile.birth) return null;
+  const b = new Date(S.profile.birth + "T00:00:00");
+  if (isNaN(b)) return null;
+  const d = new Date();
+  let a = d.getFullYear() - b.getFullYear();
+  const m = d.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && d.getDate() < b.getDate())) a--;
+  return a >= 0 && a < 120 ? a : null;
+}
+function profileAge() { return ageFromBirth(); }
+
+function bindProfile() {
+  // selects de pais (calculadora y perfil comparten lista)
+  const opts = Object.keys(WHO_COUNTRY_REGION).map((c) => `<option value="${c}">${esc(WHO_COUNTRY_ES[c] || c)}</option>`).join("");
+  $("c-country").innerHTML = opts; $("p-country").innerHTML = opts;
+  $("p-country").value = "PER"; $("c-country").value = "PER";
+
+  document.querySelectorAll("#p-prev .role-chip").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("#p-prev .role-chip").forEach((x) => x.classList.remove("on"));
+    b.classList.add("on");
+  }));
+  document.querySelectorAll("#p-conds .role-chip, #p-meds .role-chip").forEach((b) => b.addEventListener("click", () => b.classList.toggle("on")));
+  $("btn-profile-save").addEventListener("click", async () => {
+    const prev = document.querySelector("#p-prev .role-chip.on");
+    const conds = [...document.querySelectorAll("#p-conds .role-chip.on")].map((b) => b.dataset.v);
+    const meds = [...document.querySelectorAll("#p-meds .role-chip.on")].map((b) => b.dataset.v);
+    S.profile = {
+      name: $("p-name").value.trim() || S.profile.name,
+      birth: $("p-birth").value, sex: $("p-sex").value,
+      height: $("p-height").value ? parseFloat($("p-height").value) : "",
+      country: $("p-country").value,
+      prevention: prev ? prev.dataset.v : "primary",
+      conditions: conds, meds,
+      alerts: { bp: $("al-bp").checked, lip: $("al-lip").checked, a1c: $("al-a1c").checked, w: $("al-w").checked },
+    };
+    await saveUserData();
+    toast("Perfil guardado ✓");
+    renderAll();
+  });
+  $("btn-export").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify({ user: S.user, profile: S.profile, logs: S.logs, calcs: S.calcs, exported: todayISO() }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "cardiorisk_" + S.user + "_" + todayISO() + ".json"; a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  $("btn-wipe").addEventListener("click", () => confirmModal("Borrar todos mis datos", "Se eliminarán tu perfil, bitácora e historial de cálculos de este navegador. No hay vuelta atrás. ¿Continuar?", async () => {
+    localStorage.removeItem(userKey(S.user));
+    delete USERS[S.user]; saveUsers(); clearSession();
+    S = null; $("app").style.display = "none"; $("login-screen").style.display = "flex";
+    toast("Datos eliminados.");
+  }));
+}
+function renderProfile() {
+  const p = S.profile;
+  $("p-name").value = p.name || "";
+  $("p-birth").value = p.birth || "";
+  $("p-sex").value = p.sex || "";
+  $("p-height").value = p.height || "";
+  $("p-country").value = p.country || "PER";
+  document.querySelectorAll("#p-prev .role-chip").forEach((b) => b.classList.toggle("on", b.dataset.v === (p.prevention || "primary")));
+  document.querySelectorAll("#p-conds .role-chip").forEach((b) => b.classList.toggle("on", (p.conditions || []).includes(b.dataset.v)));
+  document.querySelectorAll("#p-meds .role-chip").forEach((b) => b.classList.toggle("on", (p.meds || []).includes(b.dataset.v)));
+  $("al-bp").checked = !!(p.alerts && p.alerts.bp); $("al-lip").checked = !!(p.alerts && p.alerts.lip);
+  $("al-a1c").checked = !!(p.alerts && p.alerts.a1c); $("al-w").checked = !!(p.alerts && p.alerts.w);
+}
+
+// ---------------- Modal ----------------
+let _modalCb = null;
+function confirmModal(title, text, cb) {
+  $("modal-title").textContent = title; $("modal-text").textContent = text;
+  _modalCb = cb; $("modal-bg").classList.add("open");
+}
+function bindModal() {
+  $("modal-no").addEventListener("click", () => { $("modal-bg").classList.remove("open"); _modalCb = null; });
+  $("modal-yes").addEventListener("click", async () => { $("modal-bg").classList.remove("open"); const cb = _modalCb; _modalCb = null; if (cb) await cb(); });
+  $("modal-bg").addEventListener("click", (e) => { if (e.target === $("modal-bg")) { $("modal-bg").classList.remove("open"); _modalCb = null; } });
+}
+</script>
+<script>
+"use strict";
+// ---------------- Calculadora ----------------
+let calcModel = "score2";
+let cholUnit = "mmol", hdlUnit = "mmol";
+const MODEL_INFO = {
+  score2: {
+    name: "SCORE2 / SCORE2-OP (ESC 2021)",
+    note: "Modelo de la Sociedad Europea de Cardiología para personas de 40-89 años <b>sin ECV previa ni diabetes</b>: estima el riesgo de infarto o ACV (fatal o no) a 10 años, recalibrado por región europea. Si tienes 70+ usa SCORE2-OP automáticamente.",
+    ages: [40, 89], needs: ["sbp", "tc", "hdl"],
+    src: "SCORE2 Working Group. Eur Heart J 2021;42:2439-54; SCORE2-OP: EHJ 2021;42:2455-67.",
+  },
+  who: {
+    name: "OMS 2019 (WHO CVD risk charts)",
+    note: "Cartas de riesgo de la Organización Mundial de la Salud recalibradas para 21 regiones del mundo, incluida América Latina. Para 40-80 años sin ECV previa. Versión <b>con laboratorio</b> (colesterol) o <b>sin laboratorio</b> (IMC), pensada para lugares con menor acceso a análisis.",
+    ages: [40, 80], needs: ["sbp"],
+    src: "WHO CVD Risk Chart Working Group. Lancet Glob Health 2019;7:e1332-45.",
+  },
+  ascvd: {
+    name: "ASCVD Pooled Cohort Equations (ACC/AHA 2013)",
+    note: "Ecuaciones de EE.UU. para estimar el riesgo de infarto o ACV a 10 años en personas de 40-79 años sin ECV previa. Es la herramienta que usa el estimador oficial del American College of Cardiology.",
+    ages: [40, 79], needs: ["sbp", "tc", "hdl"],
+    src: "Goff DC Jr et al. JACC 2014;63:2935-59 (2013 ACC/AHA Guideline).",
+  },
+  frs: {
+    name: "Framingham 2008 (riesgo general de ECV)",
+    note: "Perfil de riesgo cardiovascular general (infarto, ACV, insuficiencia cardiaca, claudicación) del estudio Framingham, válido para 30-74 años. Muy usado en investigación y como referencia clásica.",
+    ages: [30, 74], needs: ["sbp", "tc", "hdl"],
+    src: "D'Agostino RB Sr et al. Circulation 2008;117:743-53.",
+  },
+};
+const CAT_ES = {
+  lm: "Bajo-moderado", low: "Bajo", borderline: "Fronterizo", moderate: "Moderado",
+  high: "Alto", vhigh: "Muy alto",
+};
+function catColor(cat) {
+  return { lm: "#15803d", low: "#15803d", borderline: "#b45309", moderate: "#b45309", high: "#c2410c", vhigh: "#dc2626" }[cat] || "#334155";
+}
+function mmolToMg(v) { return v * 38.669924; }
+function mgToMmol(v) { return v / 38.669924; }
+
+function currentModelInfo() { return MODEL_INFO[calcModel]; }
+
+function bindCalc() {
+  document.querySelectorAll(".calc-tab").forEach((t) => t.addEventListener("click", () => {
+    document.querySelectorAll(".calc-tab").forEach((x) => x.classList.remove("active"));
+    t.classList.add("active"); calcModel = t.dataset.model; updateCalcUI();
+  }));
+  document.querySelectorAll("#chol-units button, #hdl-units button").forEach((b) => b.addEventListener("click", () => {
+    const grp = b.parentElement;
+    grp.querySelectorAll("button").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    const isChol = grp.id === "chol-units";
+    const unit = b.dataset.u, prev = isChol ? cholUnit : hdlUnit;
+    if (unit !== prev) {
+      const inp = $(isChol ? "c-tc" : "c-hdl");
+      const v = parseFloat(inp.value);
+      if (!isNaN(v)) inp.value = (unit === "mgdl" ? mmolToMg(v) : mgToMmol(v)).toFixed(1);
+      if (isChol) cholUnit = unit; else hdlUnit = unit;
+    }
+  }));
+  $("btn-calc").addEventListener("click", () => doCalc(false));
+  $("btn-calc-save").addEventListener("click", () => doCalc(true));
+  $("c-date").value = todayISO();
+}
+function updateCalcUI() {
+  const info = currentModelInfo();
+  $("calc-note").innerHTML = info.note;
+  const show = (id, on) => { $(id).style.display = on ? "" : "none"; };
+  const m = calcModel;
+  show("f-country", m === "who"); show("f-region-esc", m === "score2"); show("f-race", m === "ascvd");
+  show("f-bptrt", m === "ascvd" || m === "frs");
+  show("f-whoversion", m === "who");
+  const nonlab = m === "who" && $("who-nonlab").checked;
+  // lipidos: WHO-nonlab usa IMC; el resto usa colesterol (+HDL salvo WHO-lab)
+  show("f-bmi", m === "who");
+  $("c-bmi").required = nonlab;
+  const needTc = m !== "who" || !nonlab;
+  show("f-tc", needTc); show("f-hdl", m !== "who");
+  $("c-tc").required = needTc;
+  $("c-hdl").required = m !== "who";
+  // LDL siempre visible como dato opcional para la bitacora
+  show("f-ldl", true);
+}
+function readCalcInputs() {
+  const v = (id) => { const x = parseFloat($(id).value); return isNaN(x) ? null : x; };
+  const p = {
+    age: v("c-age"), sex: $("c-sex").value, sbp: v("c-sbp"),
+    tc: v("c-tc"), hdl: v("c-hdl"), ldl: v("c-ldl"), bmi: v("c-bmi"),
+    smoker: $("c-smoker").checked, diabetes: $("c-diabetes").checked,
+    bpTreated: $("c-bptrt").checked, race: $("c-race").value,
+    region: $("c-region-esc").value, country: $("c-country").value,
+    date: $("c-date").value || todayISO(),
+  };
+  // conversion a mmol/L
+  if (p.tc !== null) p.tc = cholUnit === "mgdl" ? mgToMmol(p.tc) : p.tc;
+  if (p.hdl !== null) p.hdl = hdlUnit === "mgdl" ? mgToMmol(p.hdl) : p.hdl;
+  return p;
+}
+function validateCalc(p) {
+  const errs = [];
+  const info = currentModelInfo();
+  if (p.age === null) errs.push("Indica tu edad.");
+  else if (p.age < info.ages[0] || p.age > info.ages[1]) errs.push(`${info.name} solo es válido entre ${info.ages[0]} y ${info.ages[1]} años. Elige otro modelo si estás fuera de ese rango.`);
+  if (p.sbp === null || p.sbp < 70 || p.sbp > 260) errs.push("PAS entre 70 y 260 mmHg.");
+  const needsChol = calcModel !== "who" || !$("who-nonlab").checked;
+  if (calcModel === "who" && $("who-nonlab").checked) {
+    if (p.bmi === null || p.bmi < 12 || p.bmi > 60) errs.push("IMC entre 12 y 60 kg/m² (versión sin laboratorio).");
+  } else {
+    if (p.tc === null || p.tc < 2 || p.tc > 15) errs.push("Colesterol total entre 2 y 15 mmol/L.");
+    if (["score2", "ascvd", "frs"].includes(calcModel) && (p.hdl === null || p.hdl < 0.4 || p.hdl > 5)) errs.push("HDL entre 0.4 y 5 mmol/L.");
+  }
+  if (calcModel === "ascvd") {
+    if (p.tc !== null && (mmolToMg(p.tc) < 130 || mmolToMg(p.tc) > 320)) errs.push("Para ASCVD el colesterol total debe estar entre 130 y 320 mg/dL.");
+    if (p.hdl !== null && (mmolToMg(p.hdl) < 20 || mmolToMg(p.hdl) > 100)) errs.push("Para ASCVD el HDL debe estar entre 20 y 100 mg/dL.");
+  }
+  return errs;
+}
+function runModel(model, p) {
+  // el motor espera totalChol/hdlChol en mmol/L (p lleva tc/hdl)
+  const q = { ...p, totalChol: p.tc, hdlChol: p.hdl };
+  if (model === "score2") {
+    if (p.age >= 70) return { risk: score2OpCalc(q), cat: score2Category(p, score2OpCalc(q) * 100), model: "SCORE2-OP" };
+    return { risk: score2Calc(q), cat: score2Category(p, score2Calc(q) * 100), model: "SCORE2" };
+  }
+  if (model === "who") {
+    const nonlab = $("who-nonlab").checked;
+    const risk = whoCalc({ ...q, version: nonlab ? "nonlab" : "lab" });
+    return { risk, cat: whoCategory(risk * 100), model: nonlab ? "OMS sin laboratorio" : "OMS con laboratorio" };
+  }
+  if (model === "ascvd") {
+    const risk = pceCalc({ ...q, totalChol: mmolToMg(p.tc), hdlChol: mmolToMg(p.hdl), race: p.race });
+    return { risk, cat: pceCategory(risk * 100), model: "ASCVD (PCE)" };
+  }
+  const risk = frsCalc({ ...q, totalChol: mmolToMg(p.tc), hdlChol: mmolToMg(p.hdl) });
+  return { risk, cat: frsCategory(risk * 100), model: "Framingham 2008" };
+}
+function doCalc(save) {
+  const p = readCalcInputs();
+  const errs = validateCalc(p);
+  $("calc-err").style.display = errs.length ? "block" : "none";
+  $("calc-err").innerHTML = errs.map(esc).join("<br>");
+  if (errs.length) return;
+  const r = runModel(calcModel, p);
+  showResult(r, p);
+  // comparativa: correr otros modelos cuando la edad lo permite
+  const compare = [];
+  const tryModel = (m) => {
+    const info = MODEL_INFO[m];
+    if (m === calcModel || p.age < info.ages[0] || p.age > info.ages[1]) return;
+    if (calcModel === "who" && $("who-nonlab").checked && m !== "who") return; // sin lipidos no comparo
+    try {
+      const rr = runModel(m, p);
+      if (!isNaN(rr.risk)) compare.push({ model: rr.model, risk: rr.risk * 100, cat: rr.cat });
+    } catch (e) { /* inputs de otro modelo ausentes */ }
+  };
+  ["score2", "who", "ascvd", "frs"].forEach(tryModel);
+  renderCompare(compare);
+  if (save) {
+    const entry = {
+      date: p.date, model: r.model, risk: +(r.risk * 100).toFixed(2), cat: r.cat,
+      inputs: { age: p.age, sex: p.sex, sbp: p.sbp, tc: +p.tc.toFixed(2), hdl: p.hdl !== null ? +p.hdl.toFixed(2) : null,
+                ldl: p.ldl !== null ? +p.ldl.toFixed(2) : null, bmi: p.bmi, smoker: p.smoker, diabetes: p.diabetes,
+                bpTreated: p.bpTreated, region: p.region, country: p.country, race: p.race },
+    };
+    S.calcs.push(entry);
+    // tambien alimenta la bitacora con PAS y lipidos si no hay medicion ese dia
+    const exists = S.logs.find((l) => l.date === p.date);
+    if (!exists && p.sbp) {
+      S.logs.push({ date: p.date, sbp: p.sbp, dbp: null, weight: null, ldl: p.ldl !== null ? +mmolToMg(p.ldl).toFixed(0) : null, hba1c: null });
+    }
+    saveUserData();
+    toast("Resultado guardado en tu bitácora ✓");
+    renderAll();
+  }
+}
+function showResult(r, p) {
+  $("calc-result").style.display = "block";
+  $("res-model").textContent = r.model;
+  const pct = Math.max(0, Math.min(99, r.risk * 100));
+  $("res-pct").textContent = pct.toFixed(1);
+  const bar = $("ring-bar");
+  const CIRC = 2 * Math.PI * 72;
+  bar.style.stroke = catColor(r.cat);
+  bar.style.strokeDasharray = CIRC;
+  // escala visual: 50% de riesgo llena el anillo completo
+  bar.style.strokeDashoffset = CIRC * (1 - Math.min(1, pct / 50));
+  const pill = $("res-cat");
+  pill.textContent = CAT_ES[r.cat] || r.cat;
+  pill.style.background = catColor(r.cat) + "22";
+  pill.style.color = catColor(r.cat);
+  // nota interpretativa
+  const catNotes = {
+    lm: "Tu riesgo estimado es bajo a moderado. Mantener los hábitos saludables es tu mejor inversión; repite el cálculo según la frecuencia que indique tu médico.",
+    low: "Riesgo bajo: mantén los hábitos saludables y los controles periódicos.",
+    borderline: "Riesgo fronterizo: vale la pena intensificar el estilo de vida y comentar el resultado con tu médico.",
+    moderate: "Riesgo moderado: revisa los factores modificables y evalúa con tu médico si necesitas estudios adicionales.",
+    high: "Riesgo alto: se recomienda consulta médica para planificar intervención sobre los factores y considerar tratamiento.",
+    vhigh: "Riesgo muy alto: prioriza una consulta médica pronta para evaluación y tratamiento intensivo de los factores de riesgo.",
+  };
+  $("res-note").textContent = catNotes[r.cat] || "";
+  // lista de factores con estado
+  const f = [];
+  const pa = p.sbp;
+  f.push({ name: "Presión arterial sistólica", val: pa + " mmHg", status: pa < 120 ? "ok" : pa < 140 ? "warn" : "bad",
+           tip: pa < 120 ? "No elevada" : pa < 140 ? "Elevada (ESC 2024)" : "Rango de hipertensión" });
+  if (p.tc !== null) {
+    const tcmg = mmolToMg(p.tc);
+    f.push({ name: "Colesterol total", val: tcmg.toFixed(0) + " mg/dL", status: tcmg < 200 ? "ok" : tcmg < 240 ? "warn" : "bad",
+             tip: tcmg < 190 ? "Deseable" : tcmg < 240 ? "Ligeramente alto" : "Alto" });
+  }
+  if (p.hdl !== null) {
+    const hmg = mmolToMg(p.hdl);
+    const lo = p.sex === "M" ? 40 : 50;
+    f.push({ name: "Colesterol HDL", val: hmg.toFixed(0) + " mg/dL", status: hmg >= lo ? "ok" : "warn",
+             tip: hmg >= lo ? "Protector" : "Bajo para tu sexo" });
+  }
+  if (p.ldl !== null) {
+    const lmg = mmolToMg(p.ldl);
+    f.push({ name: "Colesterol LDL", val: lmg.toFixed(0) + " mg/dL", status: lmg < 100 ? "ok" : lmg < 160 ? "warn" : "bad",
+             tip: lmg < 100 ? "Meta general" : lmg < 160 ? "Por encima de meta moderada" : "Alto" });
+  }
+  if (p.bmi !== null) f.push({ name: "IMC", val: p.bmi.toFixed(1), status: p.bmi < 25 ? "ok" : p.bmi < 30 ? "warn" : "bad",
+    tip: p.bmi < 25 ? "Normal" : p.bmi < 30 ? "Sobrepeso" : "Obesidad" });
+  f.push({ name: "Tabaquismo", val: p.smoker ? "Fumador" : "No fumador", status: p.smoker ? "bad" : "ok",
+           tip: p.smoker ? "Dejarlo es la medida #1" : "¡Sigue así!" });
+  if (p.diabetes) f.push({ name: "Diabetes", val: "Sí", status: "bad", tip: "Requiere control integral" });
+  const ST = { ok: "Bien", warn: "Atención", bad: "Mejorar" };
+  $("res-factors").innerHTML = "<h4>Tus factores en esta medición</h4><ul>" +
+    f.map((x) => `<li><span class="f-name">${x.name} <span class="hint">${esc(x.tip)}</span></span><span class="f-val">${x.val}</span><span class="f-status ${x.status}">${ST[x.status]}</span></li>`).join("") +
+    "</ul>";
+  $("res-src").textContent = "Fuentes del modelo: " + currentModelInfo().src;
+  $("calc-result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function renderCompare(rows) {
+  const t = $("res-compare");
+  if (!rows.length) { t.innerHTML = ""; $("res-compare-wrap").style.display = "none"; return; }
+  $("res-compare-wrap").style.display = "";
+  t.innerHTML = "<tr><th>Modelo</th><th>Riesgo 10 años</th><th>Categoría</th></tr>" +
+    rows.map((r) => `<tr><td>${esc(r.model)}</td><td class="cat" style="color:${catColor(r.cat)}">${r.risk.toFixed(1)}%</td><td>${CAT_ES[r.cat] || esc(r.cat)}</td></tr>`).join("");
+}
+</script>
+<script>
+"use strict";
+// ---------------- Bitacora ----------------
+function bindLog() {
+  $("l-date").value = todayISO();
+  $("btn-log-add").addEventListener("click", async () => {
+    const v = (id) => { const x = parseFloat($(id).value); return isNaN(x) ? null : x; };
+    const entry = { date: $("l-date").value || todayISO(), sbp: v("l-sbp"), dbp: v("l-dbp"),
+                    weight: v("l-weight"), ldl: v("l-ldl"), hba1c: v("l-hba1c") };
+    const errs = [];
+    if (!entry.date) errs.push("Fecha requerida.");
+    if (entry.sbp === null && entry.dbp === null && entry.weight === null && entry.ldl === null && entry.hba1c === null) errs.push("Registra al menos un valor.");
+    if (entry.sbp !== null && (entry.sbp < 70 || entry.sbp > 260)) errs.push("PAS entre 70 y 260.");
+    if (entry.dbp !== null && (entry.dbp < 40 || entry.dbp > 160)) errs.push("PAD entre 40 y 160.");
+    const e = $("log-err");
+    if (errs.length) { e.style.display = "block"; e.innerHTML = errs.map(esc).join("<br>"); return; }
+    e.style.display = "none";
+    // reemplaza si ya existe medicion ese dia
+    const i = S.logs.findIndex((l) => l.date === entry.date);
+    if (i >= 0) S.logs[i] = Object.assign(S.logs[i], entry);
+    else S.logs.push(entry);
+    S.logs.sort((a, b) => a.date < b.date ? -1 : 1);
+    await saveUserData();
+    toast("Medición guardada ✓");
+    ["l-sbp", "l-dbp", "l-weight", "l-ldl", "l-hba1c"].forEach((id) => $(id).value = "");
+    renderAll();
+  });
+}
+function lastLog(pred) {
+  const arr = S.logs.filter(pred);
+  return arr.length ? arr[arr.length - 1] : null;
+}
+function renderLog() {
+  // lista
+  const list = $("log-list");
+  if (!S.logs.length) {
+    list.innerHTML = `<div class="empty"><div class="big">📋</div>Sin mediciones aún.<br>Registra tu primera medición arriba.</div>`;
+  } else {
+    list.innerHTML = [...S.logs].reverse().map((l, idx) => {
+      const parts = [];
+      if (l.sbp !== null && l.sbp !== undefined) parts.push(`<b>${l.sbp}</b>${l.dbp ? "/" + l.dbp : ""} mmHg`);
+      if (l.weight !== null && l.weight !== undefined) parts.push(`<b>${l.weight}</b> kg`);
+      if (l.ldl !== null && l.ldl !== undefined) parts.push(`LDL <b>${l.ldl}</b>`);
+      if (l.hba1c !== null && l.hba1c !== undefined) parts.push(`HbA1c <b>${l.hba1c}%</b>`);
+      return `<div class="log-item"><span class="date">${fmtDate(l.date)}</span><span class="vals">${parts.join(" · ")}</span><button class="del" data-i="${S.logs.length - 1 - idx}" title="Eliminar">✕</button></div>`;
+    }).join("");
+    list.querySelectorAll(".del").forEach((b) => b.addEventListener("click", async () => {
+      S.logs.splice(parseInt(b.dataset.i), 1);
+      await saveUserData(); renderAll(); toast("Medición eliminada");
+    }));
+  }
+  drawTrend("log-trend");
+  // calculo de tendencia de PAS
+  const sbps = S.logs.filter((l) => l.sbp != null);
+  if (sbps.length >= 2) {
+    const first = sbps[0].sbp, last = sbps[sbps.length - 1].sbp, d = last - first;
+    $("log-trend-hint").textContent = `Tu PAS ${d < 0 ? "bajó" : d > 0 ? "subió" : "se mantuvo"} ${Math.abs(d)} mmHg entre ${fmtDate(sbps[0].date)} y ${fmtDate(sbps[sbps.length - 1].date)}.`;
+  } else $("log-trend-hint").textContent = "";
+}
+
+// ---------------- Grafico de tendencias (SVG puro) ----------------
+function drawTrend(elemId) {
+  const el = $(elemId);
+  const series = [
+    { key: "sbp", label: "PAS (mmHg)", color: "#dc2626", goal: 130, goalLabel: "Meta <130" },
+    { key: "ldl", label: "LDL (mg/dL)", color: "#2563eb", goal: 100, goalLabel: "Meta <100" },
+    { key: "weight", label: "Peso (kg)", color: "#059669", goal: null },
+    { key: "hba1c", label: "HbA1c (%)", color: "#b45309", goal: 7, goalLabel: "Meta <7%" },
+  ].filter((s) => S.logs.filter((l) => l[s.key] != null).length >= 2);
+  if (!series.length) {
+    el.innerHTML = `<div class="empty"><div class="big">📉</div>Registra al menos 2 mediciones de un mismo indicador para ver su tendencia.</div>`;
+    return;
+  }
+  const W = 640, H = 220, P = { l: 44, r: 14, t: 18, b: 30 };
+  let html = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tendencias de mediciones">`;
+  const dates = [...new Set(S.logs.filter((l) => series.some((s) => l[s.key] != null)).map((l) => l.date))].sort();
+  const x = (i) => P.l + (dates.length === 1 ? (W - P.l - P.r) / 2 : i * (W - P.l - P.r) / (dates.length - 1));
+  series.forEach((s, si) => {
+    const pts = S.logs.filter((l) => l[s.key] != null);
+    const vals = pts.map((p) => p[s.key]);
+    const minV = Math.min(...vals, s.goal != null ? s.goal : Infinity);
+    const maxV = Math.max(...vals, s.goal != null ? s.goal : -Infinity);
+    const span = (maxV - minV) || 1;
+    const y = (v) => P.t + (H - P.t - P.b) * (1 - (v - (minV - span * 0.1)) / (span * 1.2));
+    if (si === 0) {
+      // eje X
+      dates.forEach((d, i) => {
+        if (dates.length <= 8 || i % Math.ceil(dates.length / 6) === 0)
+          html += `<text x="${x(i)}" y="${H - 8}" font-size="10" fill="#6b7280" text-anchor="middle">${esc(d.slice(5).replace("-", "/"))}</text>`;
+      });
+    }
+    if (s.goal != null) {
+      const gy = y(s.goal);
+      if (gy > P.t && gy < H - P.b) html += `<line x1="${P.l}" x2="${W - P.r}" y1="${gy}" y2="${gy}" stroke="${s.color}" stroke-dasharray="4 4" opacity=".45"/><text x="${P.l + 4}" y="${gy - 4}" font-size="9" fill="${s.color}" opacity=".8">${s.goalLabel}</text>`;
+    }
+    const path = pts.map((p, i) => `${i ? "L" : "M"}${x(dates.indexOf(p.date))},${y(p[s.key])}`).join("");
+    html += `<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    pts.forEach((p) => { html += `<circle cx="${x(dates.indexOf(p.date))}" cy="${y(p[s.key])}" r="3.5" fill="#fff" stroke="${s.color}" stroke-width="2"/>`; });
+    // etiqueta de serie
+    const lastPt = pts[pts.length - 1];
+    html += `<text x="${Math.min(x(dates.indexOf(lastPt.date)) + 6, W - 8)}" y="${y(lastPt[s.key]) - 8}" font-size="10" font-weight="700" fill="${s.color}" text-anchor="${x(dates.indexOf(lastPt.date)) > W - 70 ? "end" : "start"}">${s.label}</text>`;
+  });
+  html += `</svg>`;
+  el.innerHTML = html;
+}
+
+// ---------------- Alertas basadas en guias ----------------
+function buildAlerts() {
+  const A = [];
+  const p = S.profile, age = profileAge();
+  const isDM = (p.conditions || []).includes("dm2");
+  const isHTN = (p.conditions || []).includes("htn");
+  const secondary = p.prevention === "secondary";
+  // 1) alertas de valores fuera de rango (ultima medicion)
+  const lastBP = lastLog((l) => l.sbp != null);
+  if (lastBP) {
+    if (lastBP.sbp >= 180 || (lastBP.dbp != null && lastBP.dbp >= 110)) {
+      A.push({ lv: "danger", ico: "🚨", txt: `Presión ${lastBP.sbp}${lastBP.dbp ? "/" + lastBP.dbp : ""} mmHg: rango de crisis. Contacta a tu servicio de salud hoy mismo.`, src: "ESC 2024: PA ≥180/110 requiere evaluación médica sin demora" });
+    } else if (lastBP.sbp >= 140) {
+      A.push({ lv: "warn", ico: "⚠️", txt: `Tu última PAS fue ${lastBP.sbp} mmHg (rango de hipertensión en consulta). Con 2-3 mediciones domiciliarias promediadas (≥135/85), coméntalo con tu médico.`, src: "ESC 2024: HTA ≥140/90 consulta; ≥135/85 domicilio" });
+    }
+    const d = daysSince(lastBP.date);
+    if (p.alerts && p.alerts.bp && d > (isHTN ? 30 : 90)) {
+      A.push({ lv: "info", ico: "🗓️", txt: `Hace ${d} días que no registras presión arterial. ${isHTN ? "Con hipertensión, un control mensual ayuda a ver tendencias." : "Un control trimestral es razonable si no tienes hipertensión."}`, src: "Frecuencia sugerida por la app según tu perfil" });
+    }
+  } else {
+    A.push({ lv: "info", ico: "🩸", txt: "Registra tu presión arterial en la Bitácora para activar el seguimiento.", src: "" });
+  }
+  const lastLDL = lastLog((l) => l.ldl != null);
+  if (lastLDL) {
+    const goal = secondary ? 55 : (isDM || (p.conditions || []).includes("ckd")) ? 70 : 100;
+    if (lastLDL.ldl > goal) {
+      A.push({ lv: "warn", ico: "🥑", txt: `Tu LDL (${lastLDL.ldl} mg/dL) está por encima de la meta sugerida para tu perfil (<${goal} mg/dL). Comenta con tu médico si conviene intensificar dieta o tratamiento.`, src: "ESC/EAS: metas LDL según categoría de riesgo" });
+    }
+    const d = daysSince(lastLDL.date);
+    if (p.alerts && p.alerts.lip && d > 365) A.push({ lv: "info", ico: "🗓️", txt: `Tu último perfil lipídico tiene ${d} días. Se sugiere repetirlo cada 6-12 meses con factores de riesgo.`, src: "ESC/EAS 2021" });
+  }
+  const lastA1c = lastLog((l) => l.hba1c != null);
+  if (lastA1c && isDM) {
+    if (lastA1c.hba1c > 8) A.push({ lv: "warn", ico: "🍬", txt: `HbA1c ${lastA1c.hba1c}%: por encima de la meta general (<7% en muchos adultos; individualizada por tu médico).`, src: "ADA Standards of Care 2025" });
+    const d = daysSince(lastA1c.date);
+    if (p.alerts && p.alerts.a1c && d > 183) A.push({ lv: "info", ico: "🗓️", txt: `Última HbA1c hace ${d} días. Con diabetes se controla cada 3-6 meses.`, src: "ADA 2025" });
+  }
+  const lastW = lastLog((l) => l.weight != null);
+  if (lastW && p.alerts && p.alerts.w) {
+    const d = daysSince(lastW.date);
+    if (d > 14) A.push({ lv: "info", ico: "⚖️", txt: `Hace ${d} días que no registras peso. Un pesaje semanal muestra tendencias antes de que se noten.`, src: "" });
+  }
+  // 2) recordatorio de calculo de riesgo
+  const lastCalc = S.calcs.length ? S.calcs[S.calcs.length - 1] : null;
+  if (!lastCalc) {
+    A.push({ lv: "info", ico: "🧮", txt: "Calcula tu riesgo cardiovascular (sin datos previos de ECV) en la pestaña Calculadora.", src: "" });
+  } else if (daysSince(lastCalc.date) > 180) {
+    A.push({ lv: "info", ico: "🧮", txt: `Tu último cálculo de riesgo es de hace ${daysSince(lastCalc.date)} días. Recalcular tras cambios de hábitos o valores renueva la estimación.`, src: "" });
+  }
+  // 3) mensajes fijos por prevencion secundaria
+  if (secondary) {
+    A.push({ lv: "danger", ico: "❤️‍🩹", txt: "Prevención secundaria: tus metas son más estrictas (LDL <55, PA <130/80 si la toleras) y los controles más frecuentes. Asegura seguimiento médico regular.", src: "ESC 2021 prevención / ESC 2024 HTA" });
+    A.push({ lv: "info", ico: "🏃", txt: "Si tuviste un evento y no haces rehabilitación cardiaca, pregúntala: reduce mortalidad y reingresos.", src: "ESC 2021" });
+  }
+  return A;
+}
+function renderAlerts() {
+  const A = buildAlerts();
+  $("home-alerts").innerHTML = A.length ? A.map((a) =>
+    `<div class="alert ${a.lv}"><span class="a-ico">${a.ico}</span><div><b>${a.txt}</b>${a.src ? `<span class="src">Referencia: ${esc(a.src)}</span>` : ""}</div></div>`).join("")
+    : `<div class="alert info"><span class="a-ico">✅</span><div>Todo al día. Sin alertas pendientes.</div></div>`;
+}
+
+// ---------------- Home ----------------
+function renderHome() {
+  const p = S.profile;
+  const name = p.name || (S.user || "").charAt(0).toUpperCase() + (S.user || "").slice(1);
+  $("hi-name").textContent = "Hola, " + name;
+  const dt = new Date();
+  $("hi-date").textContent = dt.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("avatar").textContent = name.charAt(0).toUpperCase();
+  // heroe de riesgo: ultimo calculo
+  const lastCalc = S.calcs.length ? S.calcs[S.calcs.length - 1] : null;
+  const hero = $("risk-hero");
+  if (lastCalc) {
+    const pct = lastCalc.risk;
+    $("hero-pct").textContent = pct.toFixed(1) + "%";
+    const catName = CAT_ES[lastCalc.cat] || lastCalc.cat;
+    $("hero-badge").textContent = catName;
+    $("hero-foot").textContent = `${lastCalc.model} · calculado el ${fmtDate(lastCalc.date)}. El riesgo a 10 años asume ausencia de ECV previa (prevención primaria).`;
+    hero.className = "risk-hero " + (["lm", "low"].includes(lastCalc.cat) ? "" : ["borderline", "moderate"].includes(lastCalc.cat) ? "mod" : lastCalc.cat === "high" ? "high" : "vhigh");
+  } else {
+    $("hero-pct").textContent = "—";
+    $("hero-badge").textContent = "Sin datos";
+    $("hero-foot").textContent = "Registra tus datos en la Calculadora para ver tu riesgo según SCORE2 / OMS.";
+    hero.className = "risk-hero";
+  }
+  // stats
+  const setStat = (id, val, cls, extra) => {
+    const el = $(id); el.querySelector(".v").textContent = val;
+    el.className = "stat " + (cls || "");
+    el.querySelector(".d").textContent = extra || el.querySelector(".d").textContent;
+  };
+  const lastBP = lastLog((l) => l.sbp != null);
+  if (lastBP) {
+    const bp = lastBP.sbp + (lastBP.dbp != null ? "/" + lastBP.dbp : "");
+    const cls = lastBP.sbp >= 140 ? "bad" : lastBP.sbp >= 120 ? "warn" : "ok";
+    setStat("stat-pa", bp, cls, `mmHg · ${fmtDate(lastBP.date)}`);
+  } else setStat("stat-pa", "—", "", "mmHg · sin datos");
+  const lastW = lastLog((l) => l.weight != null);
+  if (lastW) {
+    let bmiTxt = "";
+    if (S.profile.height) {
+      const bmi = lastW.weight / Math.pow(S.profile.height / 100, 2);
+      bmiTxt = ` · IMC ${bmi.toFixed(1)}`;
+      const cls = bmi < 25 ? "ok" : bmi < 30 ? "warn" : "bad";
+      setStat("stat-peso", lastW.weight + " kg", cls, `${fmtDate(lastW.date)}${bmiTxt}`);
+    } else setStat("stat-peso", lastW.weight + " kg", "", `${fmtDate(lastW.date)} (sin altura configurada)`);
+  } else setStat("stat-peso", "—", "", "kg · sin datos");
+  const lastLDL = lastLog((l) => l.ldl != null);
+  if (lastLDL) {
+    const goal = S.profile.prevention === "secondary" ? 55 : 100;
+    setStat("stat-ldl", lastLDL.ldl, lastLDL.ldl > goal ? "warn" : "ok", `mg/dL · meta <${goal} · ${fmtDate(lastLDL.date)}`);
+  } else setStat("stat-ldl", "—", "", "mg/dL · sin datos");
+  const lastA1c = lastLog((l) => l.hba1c != null);
+  if (lastA1c) setStat("stat-hba1c", lastA1c.hba1c + "%", lastA1c.hba1c > 7 ? "warn" : "ok", `% · ${fmtDate(lastA1c.date)}`);
+  else setStat("stat-hba1c", "—", "", "% · sin datos");
+  renderAlerts();
+  drawTrend("home-trend");
+}
+
+// ---------------- Educacion ----------------
+let eduOpen = null;
+function renderEdu() {
+  const grid = $("edu-grid");
+  if (eduOpen) {
+    grid.innerHTML = `<div class="card edu-reader active"><button class="btn btn-ghost btn-sm back" id="edu-back">← Volver a temas</button><div class="edu-article">${EDU_CONTENT.find((t) => t.id === eduOpen).article}</div></div>`;
+    $("edu-back").addEventListener("click", () => { eduOpen = null; renderEdu(); window.scrollTo({ top: 0 }); });
+    return;
+  }
+  grid.innerHTML = EDU_CONTENT.map((t) =>
+    `<div class="edu-card" data-id="${t.id}"><span class="e-ico">${t.icon}</span><span class="e-title">${esc(t.title)}</span><span class="e-desc">${esc(t.desc)}</span><span class="e-meta">${t.mins} min de lectura</span></div>`).join("");
+  grid.querySelectorAll(".edu-card").forEach((c) => c.addEventListener("click", () => { eduOpen = c.dataset.id; renderEdu(); window.scrollTo({ top: 0 }); }));
+}
+
+// ---------------- Render global y arranque ----------------
+function renderAll() {
+  S.logs.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); // robustez ante imports desordenados
+  renderHome(); renderLog(); renderEdu();
+}
+(async function boot() {
+  loadUsers();
+  bindAuth(); bindNav(); bindProfile(); bindCalc(); bindLog(); bindModal();
+  updateCalcUI();
+  // restaurar sesion
+  const sess = getSession();
+  if (sess && USERS[sess]) await startSession(sess);
+})();
+</script>
+</body>
+</html>

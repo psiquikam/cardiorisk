@@ -1,0 +1,29 @@
+{
+  "name": "cardiorisk",
+  "version": "1.1.1",
+  "description": "CardioRisk: plataforma de prevencion cardiovascular basada en guias cientificas (SCORE2, SCORE2-OP, ASCVD PCE, Framingham 2008, OMS 2019)",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test tests/*.test.js",
+    "test:engine": "node --test tests/engine.test.js",
+    "test:api": "node --test tests/api.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "docx": "^9.16.1",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "image-size": "^2.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.0",
+    "zod": "^3.25.0"
+  }
+}

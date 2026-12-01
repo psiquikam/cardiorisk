@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b91c1c">
+<meta name="description" content="CardioRisk: plataforma de prevención cardiovascular basada en guías científicas. SCORE2, ASCVD, Framingham y OMS 2019.">
+<title>CardioRisk — Riesgo cardiovascular basado en evidencia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23b91c1c'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<!-- ==================== LOGIN ==================== -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="heart">❤️</div>
+    <h1>CardioRisk</h1>
+    <div class="tag">Prevención cardiovascular basada en guías científicas</div>
+    <div id="auth-msg" class="form-msg"></div>
+    <form id="login-form" autocomplete="off">
+      <div class="field">
+        <label for="li-user">Nombre de usuario</label>
+        <input type="text" id="li-user" required maxlength="30" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="li-pass">Contraseña</label>
+        <input type="password" id="li-pass" required minlength="8" maxlength="128" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="li-btn">Entrar</button>
+      <div class="login-switch">
+        ¿Primera vez? <button type="button" class="linklike" id="to-register">Crear cuenta</button>
+      </div>
+    </form>
+    <form id="register-form" style="display:none" autocomplete="off">
+      <div class="field">
+        <label for="rg-name">Nombre para mostrar</label>
+        <input type="text" id="rg-name" required maxlength="60">
+      </div>
+      <div class="field">
+        <label for="rg-user">Nombre de usuario</label>
+        <input type="text" id="rg-user" required maxlength="30" pattern="[A-Za-z0-9_.-]{3,30}">
+      </div>
+      <div class="field">
+        <label for="rg-pass">Contraseña (mín. 8)</label>
+        <input type="password" id="rg-pass" required minlength="8" maxlength="128" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="rg-pass2">Repite la contraseña</label>
+        <input type="password" id="rg-pass2" required minlength="8" maxlength="128" autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="rg-btn">Crear mi cuenta</button>
+      <div class="login-switch">
+        ¿Ya tienes cuenta? <button type="button" class="linklike" id="to-login">Iniciar sesión</button>
+      </div>
+    </form>
+    <div class="login-note">
+      Tus datos se almacenan cifrados en el servidor (contraseñas con hash scrypt).<br>
+      Herramienta educativa de prevención — no sustituye la consulta médica ni prescribe tratamientos.
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="mini">❤️</span> CardioRisk</div>
+    <div class="spacer"></div>
+    <button class="btn btn-ghost btn-sm" id="btn-logout">Cerrar sesión</button>
+    <div class="avatar" id="avatar" title="Perfil">?</div>
+  </header>
+
+  <main>
+    <!-- ============ INICIO ============ -->
+    <section class="view" id="view-home">
+      <div class="welcome">
+        <div>
+          <div class="hi" id="hi-name">Hola</div>
+          <div class="sub" id="hi-date"></div>
+        </div>
+      </div>
+      <div class="risk-hero" id="risk-hero">
+        <div class="cat-badge" id="hero-badge">Sin datos</div>
+        <div class="lbl">Tu riesgo cardiovascular estimado a 10 años</div>
+        <div class="pct" id="hero-pct">—</div>
+        <div class="foot" id="hero-foot">Calcula tu riesgo para verlo aquí (prevención primaria, sin ECV previa).</div>
+      </div>
+      <div class="stat-cards" id="stat-cards">
+        <div class="stat" id="stat-pa"><div class="k">Presión arterial</div><div class="v">—</div><div class="d">mmHg · última</div></div>
+        <div class="stat" id="stat-peso"><div class="k">Peso / IMC</div><div class="v">—</div><div class="d">kg · última</div></div>
+        <div class="stat" id="stat-ldl"><div class="k">Colesterol LDL</div><div class="v">—</div><div class="d">mg/dL · última</div></div>
+        <div class="stat" id="stat-hba1c"><div class="k">HbA1c</div><div class="v">—</div><div class="d">% · última</div></div>
+      </div>
+      <div class="card">
+        <h3>🔔 Alertas y recordatorios</h3>
+        <div class="alerts-strip" id="home-alerts"><div class="alert info"><span class="a-ico">⏳</span><div>Cargando…</div></div></div>
+      </div>
+      <div class="card">
+        <h3>📈 Tendencia reciente</h3>
+        <div class="trend-chart" id="home-trend"><div class="empty"><div class="big">📉</div>Cargando…</div></div>
+      </div>
+      <div class="card" id="risk-evolution-card" style="display:none">
+        <h3>🕐 Evolución de tu riesgo (comparación temporal)</h3>
+        <div id="risk-evolution"></div>
+      </div>
+    </section>
+
+    <!-- ============ CALCULADORA ============ -->
+    <section class="view" id="view-calc">
+      <h2 class="page-title">Calculadora de riesgo</h2>
+      <p class="page-sub">El cálculo se ejecuta en el servidor con los modelos validados. Selecciona el modelo según tus datos y región.</p>
+      <div class="calc-tabs" id="calc-tabs">
+        <button class="calc-tab active" data-model="score2">SCORE2 / SCORE2-OP <span class="hint">(ESC Europa)</span></button>
+        <button class="calc-tab" data-model="who_lab">OMS 2019 <span class="hint">(América Latina)</span></button>
+        <button class="calc-tab" data-model="ascvd">ASCVD <span class="hint">(ACC/AHA EE.UU.)</span></button>
+        <button class="calc-tab" data-model="frs">Framingham 2008 <span class="hint">(general CVD)</span></button>
+      </div>
+      <div class="card">
+        <div class="calc-model-note" id="calc-note"></div>
+        <div class="frm-grid">
+          <div class="field"><label>Edad (años)</label><input type="number" id="c-age" min="18" max="99"></div>
+          <div class="field"><label>Sexo</label>
+            <select id="c-sex"><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+          <div class="field"><label>PAS (mmHg)</label><input type="number" id="c-sbp" min="60" max="300" placeholder="120"></div>
+          <div class="field" id="f-tc"><label>Colesterol total</label>
+            <div style="display:flex;gap:.5rem;align-items:center;">
+              <input type="number" id="c-tc" step="0.1" min="1" placeholder="5.2">
+              <div class="unit-toggle" id="chol-units">
+                <button type="button" class="active" data-u="mmol">mmol/L</button>
+                <button type="button" data-u="mgdl">mg/dL</button>
+              </div>
+            </div>
+          </div>
+          <div class="field" id="f-hdl"><label>Colesterol HDL</label>
+            <div style="display:flex;gap:.5rem;align-items:center;">
+              <input type="number" id="c-hdl" step="0.1" min="0.3" placeholder="1.3">
+              <div class="unit-toggle" id="hdl-units">
+                <button type="button" class="active" data-u="mmol">mmol/L</button>
+                <button type="button" data-u="mgdl">mg/dL</button>
+              </div>
+            </div>
+          </div>
+          <div class="field" id="f-ldl"><label>Colesterol LDL <span class="hint">(opcional, para bitácora)</span></label>
+            <input type="number" id="c-ldl" step="0.1" min="0.3" placeholder="3.0"></div>
+          <div class="field" id="f-bmi"><label>IMC (kg/m²)</label><input type="number" id="c-bmi" step="0.1" min="10" max="80" placeholder="25.0"></div>
+          <div class="field" id="f-country"><label>País de residencia</label>
+            <select id="c-country"></select>
+            <div class="hint" id="c-country-hint"></div></div>
+          <div class="field" id="f-region-esc"><label>Región ESC</label>
+            <select id="c-region-esc">
+              <option value="low">Bajo riesgo (España, Francia, Italia...)</option>
+              <option value="moderate" selected>Moderado (Alemania, Reino Unido...)</option>
+              <option value="high">Alto (Europa del Este, Turquía...)</option>
+              <option value="very_high">Muy alto (Ucrania, Rusia...)</option>
+            </select></div>
+          <div class="field" id="f-race"><label>Origen (PCE)</label>
+            <select id="c-race">
+              <option value="white">Blanco / otro</option>
+              <option value="aa">Afrodescendiente</option>
+            </select></div>
+          <div class="field" id="f-date"><label>Fecha de medición</label><input type="date" id="c-date"></div>
+        </div>
+        <div class="frm-grid" style="margin-top:.85rem;">
+          <label class="chk-row"><input type="checkbox" id="c-smoker"> Fumador/a actual</label>
+          <label class="chk-row"><input type="checkbox" id="c-diabetes"> Diabetes diagnosticada</label>
+          <label class="chk-row" id="f-bptrt"><input type="checkbox" id="c-bptrt"> Tratamiento antihipertensivo</label>
+          <label class="chk-row" id="f-whoversion"><input type="checkbox" id="who-nonlab"> OMS sin laboratorio (usa IMC)</label>
+        </div>
+        <div class="calc-actions">
+          <button class="btn btn-primary" id="btn-calc">Calcular riesgo</button>
+          <button class="btn btn-ghost" id="btn-calc-save">Calcular y guardar</button>
+        </div>
+        <div class="form-msg err" id="calc-err"></div>
+      </div>
+
+      <div class="card result-box" id="calc-result" style="display:none">
+        <div class="res-center">
+          <div class="model-name" id="res-model"></div>
+          <div class="risk-ring">
+            <svg width="168" height="168" viewBox="0 0 168 168">
+              <circle class="track" cx="84" cy="84" r="72" fill="none" stroke-width="13"></circle>
+              <circle class="bar" id="ring-bar" cx="84" cy="84" r="72" fill="none" stroke-width="13"
+                stroke-dasharray="452.4" stroke-dashoffset="452.4"></circle>
+            </svg>
+            <div class="val"><span class="n" id="res-pct">—</span><span class="u">% a 10 años</span></div>
+          </div>
+          <div><span class="cat-pill" id="res-cat">—</span></div>
+          <p class="hint" id="res-note" style="margin-top:.7rem; max-width:560px; margin-left:auto; margin-right:auto;"></p>
+        </div>
+        <div class="factors-list" id="res-factors"></div>
+        <div class="limitations-box" id="res-limitations">
+          <h4>⚠️ Interpretación y limitaciones</h4>
+          <ul>
+            <li>El resultado es una <b>estimación poblacional</b> de probabilidad a 10 años, no un diagnóstico individual.</li>
+            <li>Depende de la calidad de los datos ingresados: mide tu presión en reposo y usa valores de laboratorio recientes.</li>
+            <li>Los modelos <b>no aplican</b> si ya tuviste un evento cardiovascular (prevención secundaria) ni en embarazo.</li>
+            <li>Un cambio real de riesgo requiere meses de intervención; variaciones pequeñas pueden ser ruido de medición.</li>
+            <li>Comenta siempre el resultado con tu equipo de salud antes de tomar decisiones.</li>
+          </ul>
+        </div>
+        <div id="res-compare-wrap" style="margin-top:1rem;">
+          <h4 style="font-size:.9rem;margin-bottom:.45rem;color:var(--ink-soft);">Comparativa con otros modelos (si aplican a tu perfil)</h4>
+          <div class="table-wrap"><table class="compare-table" id="res-compare"></table></div>
+        </div>
+        <p class="src-list" id="res-src"></p>
+      </div>
+
+      <div class="card" id="calc-history-card">
+        <h3>🗂️ Historial de cálculos (servidor)</h3>
+        <div class="table-wrap"><table class="compare-table" id="calc-history"></table></div>
+      </div>
+    </section>
+
+    <!-- ============ BITACORA ============ -->
+    <section class="view" id="view-log">
+      <h2 class="page-title">Bitácora de mediciones</h2>
+      <p class="page-sub">Registra tus controles para ver tendencias. Los datos alimentan las alertas.</p>
+      <div class="card">
+        <h3>➕ Nueva medición</h3>
+        <div class="log-form-grid">
+          <div class="field"><label>Fecha</label><input type="date" id="l-date" required></div>
+          <div class="field"><label>PAS (mmHg)</label><input type="number" id="l-sbp" min="60" max="300" placeholder="120"></div>
+          <div class="field"><label>PAD (mmHg)</label><input type="number" id="l-dbp" min="30" max="200" placeholder="80"></div>
+          <div class="field"><label>Peso (kg)</label><input type="number" id="l-weight" step="0.1" min="25" max="400" placeholder="72.5"></div>
+          <div class="field"><label>LDL (mg/dL)</label><input type="number" id="l-ldl" min="10" max="500" placeholder="110"></div>
+          <div class="field"><label>HbA1c (%)</label><input type="number" id="l-hba1c" step="0.1" min="3" max="20" placeholder="5.6"></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn btn-primary" id="btn-log-add">Guardar medición</button>
+        </div>
+        <div class="form-msg err" id="log-err"></div>
+      </div>
+      <div class="card">
+        <h3>📈 Tendencias</h3>
+        <div class="trend-chart" id="log-trend"><div class="empty"><div class="big">📉</div>Cargando…</div></div>
+        <p class="hint" id="log-trend-hint"></p>
+      </div>
+      <div class="card">
+        <h3>🗂️ Historial</h3>
+        <div id="log-list"><div class="empty">Cargando…</div></div>
+      </div>
+    </section>
+
+    <!-- ============ EDUCACION ============ -->
+    <section class="view" id="view-edu">
+      <h2 class="page-title">Centro educativo</h2>
+      <p class="page-sub">Contenido clínico basado en guías internacionales.</p>
+      <div class="edu-grid" id="edu-grid"><div class="empty">Cargando…</div></div>
+    </section>
+
+    <!-- ============ PERFIL ============ -->
+    <section class="view" id="view-profile">
+      <h2 class="page-title">Mi perfil</h2>
+      <p class="page-sub">Personaliza la app a tu situación: prevención primaria o secundaria, condiciones y preferencias.</p>
+      <div class="card">
+        <h3>👤 Datos personales</h3>
+        <div class="frm-grid">
+          <div class="field"><label>Nombre para mostrar</label><input type="text" id="p-name" maxlength="60"></div>
+          <div class="field"><label>Fecha de nacimiento</label><input type="date" id="p-birth"></div>
+          <div class="field"><label>Sexo</label>
+            <select id="p-sex"><option value="">Sin especificar</option><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+          <div class="field"><label>Altura (cm)</label><input type="number" id="p-height" min="100" max="250" placeholder="170"></div>
+          <div class="field"><label>País de residencia</label><select id="p-country"></select></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🩺 Tu situación cardiovascular</h3>
+        <div class="field"><label>Tipo de prevención</label>
+          <div class="role-chips" id="p-prev">
+            <button type="button" class="role-chip" data-v="primary">Primaria (sin enfermedad previa)</button>
+            <button type="button" class="role-chip" data-v="secondary">Secundaria (ya tuve un evento)</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top:.9rem;"><label>Condiciones diagnosticadas</label>
+          <div class="role-chips" id="p-conds">
+            <button type="button" class="role-chip" data-v="htn">Hipertensión</button>
+            <button type="button" class="role-chip" data-v="dm2">Diabetes tipo 2</button>
+            <button type="button" class="role-chip" data-v="dlp">Dislipidemia</button>
+            <button type="button" class="role-chip" data-v="ckd">Enfermedad renal crónica</button>
+            <button type="button" class="role-chip" data-v="famhx">Familiar con ECV prematura</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top:.9rem;"><label>Tratamientos actuales <span class="hint">(informativo; la app no prescribe)</span></label>
+          <div class="role-chips" id="p-meds">
+            <button type="button" class="role-chip" data-v="bp">Antihipertensivo</button>
+            <button type="button" class="role-chip" data-v="statin">Estatina</button>
+            <button type="button" class="role-chip" data-v="aspirin">Aspirina</button>
+            <button type="button" class="role-chip" data-v="insulin">Insulina</button>
+            <button type="button" class="role-chip" data-v="oa">Antidiabético oral</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🔔 Recordatorios y alertas</h3>
+        <div class="switch-row">
+          <div><b>Recordatorio de presión arterial</b><div class="hint">Frecuencia según tus condiciones.</div></div>
+          <label class="switch"><input type="checkbox" id="al-bp" checked><span class="sl"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><b>Recordatorio de perfil lipídico</b><div class="hint">Cada 6-12 meses con factores de riesgo.</div></div>
+          <label class="switch"><input type="checkbox" id="al-lip" checked><span class="sl"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><b>Recordatorio de HbA1c</b><div class="hint">Cada 3-6 meses si tienes diabetes (ADA).</div></div>
+          <label class="switch"><input type="checkbox" id="al-a1c"><span class="sl"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><b>Recordatorio de peso</b><div class="hint">Semanal ayuda a detectar tendencias.</div></div>
+          <label class="switch"><input type="checkbox" id="al-w" checked><span class="sl"></span></label>
+        </div>
+        <div class="calc-actions">
+          <button class="btn btn-primary" id="btn-profile-save">Guardar perfil</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>🔒 Privacidad y tus datos</h3>
+        <div id="privacy-box"><div class="empty" style="padding:1rem;">Cargando estado de privacidad…</div></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottombar">
+    <button class="active" data-view="home"><span class="ico">🏠</span>Inicio</button>
+    <button data-view="calc"><span class="ico">🧮</span>Calculadora</button>
+    <button data-view="log"><span class="ico">📋</span>Bitácora</button>
+    <button data-view="edu"><span class="ico">📚</span>Aprender</button>
+    <button data-view="profile"><span class="ico">👤</span>Perfil</button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

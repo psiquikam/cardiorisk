@@ -1,0 +1,52 @@
+# ============================================================================
+# CardioRisk - Stack completo de produccion
+# Uso: docker compose up -d
+#   - app:        API + SPA (Node 22 alpine, sin root)
+#   - postgres:   PostgreSQL 16 con volumen persistente
+#   - migraciones: se ejecutan automaticamente al arrancar la app
+# ============================================================================
+services:
+  app:
+    build: .
+    image: cardiorisk:1.1.1
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # generar con: openssl rand -hex 32
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET obligatorio (openssl rand -hex 32)}
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: ${PGUSER:-cardiorisk}
+      PGPASSWORD: ${PGPASSWORD:?PGPASSWORD obligatorio}
+      PGDATABASE: ${PGDATABASE:-cardiorisk}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PGUSER:-cardiorisk}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?PGPASSWORD obligatorio}
+      POSTGRES_DB: ${PGDATABASE:-cardiorisk}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-cardiorisk} -d ${PGDATABASE:-cardiorisk}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # sin puertos expuestos: solo accesible desde la red interna de compose
+
+volumes:
+  pgdata:

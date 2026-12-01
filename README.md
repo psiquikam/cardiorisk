@@ -55,8 +55,8 @@ curl http://localhost:3000/api/health
 ```
 
 La imagen corre como usuario sin privilegios, ejecuta migraciones al arrancar y
-expone `/api/health` para balances/Kubernetes. PostgreSQL solo es accesible dentro de
-la red interna de compose.
+expone `/api/health` para balances/Kubernetes. PostgreSQL solo es accesible dentro
+de la red interna de compose.
 
 ### Producción sin Docker
 

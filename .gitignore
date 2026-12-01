@@ -4,3 +4,7 @@ node_modules/
 /data/
 .DS_Store
 coverage/
+
+# Local secrets and dependencies
+.env
+node_modules/
