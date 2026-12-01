@@ -1,0 +1,33 @@
+# ============================================================================
+# CardioRisk — Render Blueprint (stack completo: Render + Neon)
+#
+# La aplicacion (contenedor Docker) se despliega en Render y PostgreSQL se
+# gestiona en Neon (el Postgres free de Render caduca a los 30 dias; Neon no).
+# Guia paso a paso: docs/DEPLOY.md
+#
+# Uso:  Render Dashboard -> New -> Blueprint -> repositorio psiquikam/cardiorisk
+#       Render pedira un unico valor: DATABASE_URL (la cadena POOLED de Neon).
+# ============================================================================
+services:
+  - type: web
+    name: cardiorisk
+    runtime: docker            # construye el Dockerfile del repo (multi-stage, sin root)
+    plan: free                 # para produccion: starter (sin spin-down) ~ $7/mes
+    region: oregon             # usar "frankfurt" si el proyecto Neon esta en eu-central-1
+    branch: main
+    autoDeployTrigger: commit  # cada push a main despliega automaticamente
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true        # secreto aleatorio de 32+ chars gestionado por Render
+      - key: DATABASE_URL
+        sync: false                # AQUI: cadena POOLED de Neon (host con "-pooler")
+      - key: PGSSLMODE
+        value: require             # TLS obligatorio hacia Neon ( aunque la cadena no lo pida )
+      - key: PGPOOL_MAX
+        value: "5"                 # prudente para el free tier de Neon
+      - key: PGCONN_TIMEOUT_MS
+        value: "10000"             # margen para el arranque en frio de Neon
+    # Sin "databases:" a proposito: la BD vive en Neon (ver docs/DEPLOY.md).
