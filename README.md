@@ -24,7 +24,8 @@ y centro educativo. Todo en español, para pacientes, **sin prescribir medicamen
 | BD | PostgreSQL 16 (`server/db/`) | migraciones versionadas en SQL, pool pg |
 | Motor clínico | `server/engine/` | JS puro; 30/30 pruebas contra papers |
 | Tests | node:test | integración real API+BD (26 tests) + motor (30 vectores) |
-| Despliegue | Docker multi-stage + compose | usuario sin root, healthcheck, volumen PG |
+| Despliegue | Docker multi-stage + compose | + Blueprint de Render (`render.yaml`) y BD gestionada en Neon |
+| BD en nube | `DATABASE_URL` (cadena única) | prioridad sobre `PG*`; TLS con semántica libpq, cold-start configurable |
 
 ## Puesta en marcha
 
@@ -65,6 +66,20 @@ NODE_ENV=production JWT_SECRET=$(openssl rand -hex 32) \
 PGPASSWORD=... npm start
 ```
 Detrás de Nginx/Caddy con TLS (proxy → `PORT`), o directo con el `APP_PORT` expuesto.
+
+### Nube: Render + Neon (producción gestionada)
+
+El repo incluye un **Blueprint de Render** (`render.yaml`): la app corre como
+contenedor Docker en Render y los datos en PostgreSQL gestionado de **Neon**
+(TLS, cadena pooled `-pooler`, migraciones automáticas al arrancar). Con planes
+free, sin tarjeta y en ~10 minutos:
+
+1. Neon → crear proyecto → copiar la cadena **pooled**
+2. Render → New → Blueprint → este repo → pegar `DATABASE_URL`
+3. `curl https://TU-APP.onrender.com/api/health`
+
+Guía completa con verificación, límites de los free tiers, operación y
+resolución de problemas: **[`docs/DEPLOY.md`](docs/DEPLOY.md)**
 
 ## Pruebas
 
@@ -138,3 +153,13 @@ médica, no diagnostica y no prescribe tratamientos.
 - **TLS para PostgreSQL gestionado**: `PGSSLMODE=require` activa la conexión cifrada hacia Neon y similares, sin afectar la ejecución local.
 - `.dockerignore`: contexto de build mínimo, sin secretos ni `node_modules`.
 - Licencia MIT explícita (`LICENSE`) y CI ajustado para funcionar sin versionar `package-lock.json` (`npm ci` con respaldo en `npm install`).
+
+## Novedades v1.2.0 (stack completo en Render + Neon)
+
+- **`DATABASE_URL` (cadena única de conexión)** con prioridad sobre las variables `PG*`: pega la cadena pooled de Neon tal cual y listo (`.env.example` documenta ambas opciones).
+- **TLS con semántica libpq**: node-pg ≥8.11 trata `sslmode=require` como `verify-full` y rompe con los certificados gestionados de Neon ([#2375](https://github.com/brianc/node-postgres/issues/2375)); el servidor retira el parámetro de la cadena y cifra en código (`rejectUnauthorized:false`). `sslmode=verify-full`/`verify-ca` se respetan para quien traiga su propia CA.
+- **`PGCONN_TIMEOUT_MS`** configurable: margen de 10 s para el arranque en frío de Neon.
+- **`render.yaml` (Blueprint de Render)**: servicio Docker, plan free, health check `/api/health`, `JWT_SECRET` autogenerado y `PGPOOL_MAX=5` pensado para el pooler de Neon.
+- **Dockerfile**: el healthcheck interno respeta `$PORT` (Render inyecta 10000; compose usa 3000) — antes marcaba el contenedor como *unhealthy* en Render.
+- **`docs/DEPLOY.md`**: guía completa de despliegue, verificación, límites de los free tiers, operación y troubleshooting.
+- Tests: `tests/dbconfig.test.js` (9 pruebas de configuración del pool) y suite de API blindada contra una `DATABASE_URL` heredada del entorno.
