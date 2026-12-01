@@ -9,19 +9,60 @@ const { Pool } = require("pg");
 const MIGRATIONS_DIR = path.join(__dirname, "migrations");
 
 // ---------------- Pool de conexiones ----------------
+// Nota TLS: Neon/Render entregan cadenas con ?sslmode=require, pero node-pg
+// >=8.11 mapea ese sslmode a verify-full (valida la CA contra el almacen de
+// confianza de Node) y rompe con certificados gestionados. La solucion (ver
+// brianc/node-postgres#2375) es retirar sslmode del string y activar TLS en
+// codigo con la semantica libpq de "require": cifrar sin validar la CA.
+// sslmode=verify-full / verify-ca en la cadena se respeta tal cual: quien
+// traiga una CA de confianza obtiene validacion estricta.
+function normalizeConnectionString(rawUrl) {
+  let url = rawUrl, ssl;
+  try {
+    const u = new URL(rawUrl);
+    const mode = u.searchParams.get("sslmode");
+    if (mode && mode !== "verify-full" && mode !== "verify-ca") {
+      u.searchParams.delete("sslmode");
+      url = u.toString();
+      // require/prefer/allow -> cifrar sin validar CA (como libpq "require")
+      if (mode !== "disable") ssl = { rejectUnauthorized: false };
+    }
+  } catch {
+    // cadena no parseable como URL estandar: pasarlo tal cual a node-pg
+  }
+  return { url, ssl };
+}
+
 function createPool(config = {}) {
-  // PostgreSQL gestionado (Neon, Render): TLS cuando PGSSLMODE=require
-  const ssl = process.env.PGSSLMODE === "require" ? { rejectUnauthorized: false } : undefined;
+  const poolOptions = {
+    max: parseInt(process.env.PGPOOL_MAX || "10", 10),
+    idleTimeoutMillis: 30_000,
+    // margen configurable para abrir conexiones (arranque en frio de Neon)
+    connectionTimeoutMillis: parseInt(process.env.PGCONN_TIMEOUT_MS || "5000", 10),
+  };
+  // Opcion A (nube): una sola cadena de conexion DATABASE_URL (Neon, Render...).
+  // Tiene prioridad sobre las variables PG*.
+  const rawUrl = process.env.DATABASE_URL || config.connectionString;
+  if (rawUrl) {
+    const { url, ssl } = normalizeConnectionString(rawUrl);
+    // PGSSLMODE=require (variable) fuerza TLS aunque la cadena no lo pida
+    const pool = new Pool({
+      ...poolOptions,
+      connectionString: url,
+      ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: false } : ssl,
+    });
+    pool.on("error", (err) => console.error("[db] pool error:", err.message));
+    return pool;
+  }
+  // Opcion B (local): variables separadas PG* (docker-compose, desarrollo)
   const pool = new Pool({
+    ...poolOptions,
+    ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: false } : undefined,
     host: process.env.PGHOST || config.host || "127.0.0.1",
     port: parseInt(process.env.PGPORT || config.port || 5432, 10),
     user: process.env.PGUSER || config.user || "cardiorisk",
     password: process.env.PGPASSWORD || config.password || "",
     database: process.env.PGDATABASE || config.database || "cardiorisk",
-    max: parseInt(process.env.PGPOOL_MAX || "10", 10),
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 5_000,
-    ssl,
   });
   // errores asincronos del pool no deben tumbar el proceso
   pool.on("error", (err) => console.error("[db] pool error:", err.message));
@@ -241,4 +282,4 @@ const q = {
   },
 };
 
-module.exports = { createPool, migrate, q, MIGRATIONS_DIR };
+module.exports = { createPool, migrate, q, MIGRATIONS_DIR, normalizeConnectionString };

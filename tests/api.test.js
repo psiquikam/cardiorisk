@@ -13,6 +13,8 @@ process.env.PGUSER = process.env.PGUSER || "cardiorisk";
 process.env.PGDATABASE = process.env.PGDATABASE_TEST || "cardiorisk_test";
 process.env.JWT_SECRET = "test-secret-32-chars-minimum-abcdefgh";
 process.env.PORT = "0";
+// esta suite usa PG* (modo local): blindar contra una DATABASE_URL heredada del entorno
+delete process.env.DATABASE_URL;
 
 const { createPool, migrate, q } = require("../server/db");
 const { buildApp } = require("../server");
