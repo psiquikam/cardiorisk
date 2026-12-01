@@ -1,6 +1,6 @@
 {
   "name": "cardiorisk",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "CardioRisk: plataforma de prevencion cardiovascular basada en guias cientificas (SCORE2, SCORE2-OP, ASCVD PCE, Framingham 2008, OMS 2019)",
   "main": "server/index.js",
   "engines": {
