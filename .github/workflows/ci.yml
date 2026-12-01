@@ -1,7 +1,7 @@
-# ============================================================================
+# =====================================================================
 # CardioRisk - CI: validacion clinica + pruebas de integracion + build imagen
 # El pipeline FALLA si un vector clinico publicado no se reproduce exactamente.
-# ============================================================================
+# =====================================================================
 name: CI
 
 on:
@@ -44,7 +44,10 @@ jobs:
       # 1) validacion clinica: vectores publicados de SCORE2/PCE/Framingham/OMS
       - name: Validacion clinica del motor (30/30)
         run: node --test tests/engine.test.js
-      # 2) pruebas de integracion contra PostgreSQL real
+      # 2) pruebas de configuracion de base de datos
+      - name: Pruebas de configuracion de BD
+        run: node --test tests/dbconfig.test.js
+      # 3) pruebas de integracion contra PostgreSQL real
       - name: Pruebas de integracion API + BD
         run: node --test tests/api.test.js
 
