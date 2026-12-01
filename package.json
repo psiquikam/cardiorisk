@@ -10,7 +10,9 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node --test tests/*.test.js",
+    "test:unit": "node --test tests/engine.test.js tests/dbconfig.test.js",
     "test:engine": "node --test tests/engine.test.js",
+    "test:db": "node --test tests/dbconfig.test.js",
     "test:api": "node --test tests/api.test.js"
   },
   "license": "MIT",
